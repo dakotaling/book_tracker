@@ -553,6 +553,144 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
 .slot.fresh.baked { animation-name: settleFlat; }
 @keyframes settleFlat { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 
+
+/* ============================================================
+   THE DESK — home-library picker + library card on one sheet of paper
+   ============================================================ */
+body[data-view="onboard"] #view-desk, body[data-view="card"] #view-desk { display: block; }
+#view-desk { position: relative; padding: clamp(24px, 4vw, 48px) clamp(12px, 3vw, 40px) 72px; min-height: calc(100vh - var(--nav-h)); }
+#view-desk::before { /* the desk under the sheet */ content: ""; position: absolute; inset: 0; background: var(--desk-photo, var(--wood)) center / cover no-repeat; opacity: var(--desk-opacity, 1); }
+#view-desk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23,17,13,.55), rgba(23,17,13,.15) 30%, rgba(23,17,13,.55)); pointer-events: none; }
+.paper { position: relative; z-index: 1; margin: 0 auto; max-width: 1120px; min-height: calc(100vh - var(--nav-h) - 120px); background: var(--paper); color: var(--paper-ink); padding: clamp(40px, 6vw, 84px) clamp(28px, 7vw, 104px) clamp(48px, 6vw, 84px); box-shadow: 2px 2px 0 #e9e0c8, 4px 4px 0 #ded3b8, 6px 6px 0 #d3c7aa, 0 40px 70px -24px rgba(0,0,0,.8), 0 2px 3px rgba(0,0,0,.25); }
+body.photo-pages .paper { background: #efe5cf var(--stock-photo, var(--page-photo)) center / cover no-repeat; }
+.paper::before { /* the lamp falls off toward the edges */ content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.18), rgba(255,255,255,0) 50%), linear-gradient(180deg, rgba(60,40,20,0), rgba(60,40,20,.06)); }
+.paper > * { position: relative; }
+.pane { display: none; --sp-zone: 40px; --sp-in: 16px; --sp-card: 20px; }
+body[data-view="onboard"] .pane-onboard, body[data-view="card"] .pane-card { display: block; }
+.pane-head { max-width: 62ch; }
+.pane-head .eyebrow { color: var(--paper-accent); }
+.pane-head h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 5.6vw, 76px); line-height: .95; letter-spacing: -.015em; margin: 14px 0 20px; text-wrap: balance; }
+.pane-head h1 em { font-style: italic; }
+.pane-head p { font-family: var(--font-body); font-size: 16px; line-height: 1.65; margin: 0; max-width: 46ch; color: color-mix(in srgb, var(--paper-ink) 82%, transparent); }
+.view.enter .pane > * { animation: rise calc(.8s * var(--dur)) ease-out both; }
+.view.enter .pane > * + * { animation-delay: .12s; } .view.enter .pane > * + * + * { animation-delay: .22s; }
+
+/* --- picker --- */
+.find-wrap { position: relative; margin-top: 52px; max-width: 640px; display: flex; align-items: center; gap: 14px; border-bottom: 1.5px solid color-mix(in srgb, var(--paper-ink) 35%, transparent); transition: opacity calc(.35s * var(--dur)), transform calc(.35s * var(--dur)); }
+.find-wrap::after { /* the rule fills olive from the left on focus */ content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 1.5px; background: var(--paper-accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform calc(.5s * var(--dur)) cubic-bezier(.45, 0, .2, 1); }
+.find-wrap:focus-within::after { transform: scaleX(1); }
+.find-wrap svg.i { width: 22px; height: 22px; flex: none; color: color-mix(in srgb, var(--paper-ink) 55%, transparent); }
+.find { width: 100%; font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); padding: 14px 0; border: 0; background: none; color: var(--paper-ink); outline: none; }
+.find::placeholder { color: color-mix(in srgb, var(--paper-ink) 38%, transparent); font-style: italic; }
+.find::-webkit-search-cancel-button { display: none; }
+.results { margin-top: 36px; max-width: 640px; transition: opacity calc(.35s * var(--dur)); }
+.results .zh { margin-bottom: 4px; }
+.find-wrap.gone, .results.gone { display: none; }
+.lib-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "name note arrow" "place note arrow"; align-items: center; column-gap: 20px; width: 100%; text-align: left; padding: 18px 0; border-bottom: 1px solid color-mix(in srgb, var(--paper-accent) 30%, transparent); color: var(--paper-ink); transition: transform calc(.3s * var(--dur)) cubic-bezier(.45, 0, .2, 1); animation: rise calc(.5s * var(--dur)) ease-out both; animation-delay: calc(var(--i, 0) * 40ms); }
+.lr-name { grid-area: name; font-family: var(--font-display); font-size: 21px; line-height: 1.15; transition: color .25s; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lr-tag { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--paper-accent); border: 1px solid currentColor; padding: 2px 6px; }
+.lr-place { grid-area: place; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 62%, transparent); margin-top: 5px; }
+.lr-note { grid-area: note; font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--paper-accent); white-space: nowrap; }
+.lib-row svg.i { grid-area: arrow; opacity: 0; transform: translateX(-6px); transition: opacity .25s, transform .25s; color: var(--paper-accent); }
+.lib-row:hover, .lib-row:focus-visible { transform: translateX(6px); }
+.lib-row:hover .lr-name, .lib-row:focus-visible .lr-name { color: var(--paper-accent); }
+.lib-row:hover svg.i, .lib-row:focus-visible svg.i { opacity: 1; transform: none; }
+.lib-row:focus-visible { outline: none; }
+.no-match { font-family: var(--font-body); font-style: italic; color: color-mix(in srgb, var(--paper-ink) 65%, transparent); margin: 18px 0 0; }
+.skip { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; max-width: 260px; }
+.pane-onboard { position: relative; }
+.skip .quiet-link { margin: 0; font-size: 9.5px; white-space: nowrap; }
+.skip-hint { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .04em; color: color-mix(in srgb, var(--paper-ink) 55%, transparent); }
+/* confirmation */
+.confirm { margin-top: 36px; max-width: 640px; }
+.confirm[hidden] { display: none; }
+.lib-row.chosen, .lib-row.static { position: relative; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name note" "place note"; cursor: default; animation: none; padding-right: 120px; }
+.lib-row.chosen { border-top: 1.5px solid var(--paper-ink); padding-top: 22px; padding-bottom: 22px; }
+.lib-row.chosen:hover, .lib-row.static:hover { transform: none; } .lib-row.chosen:hover .lr-name, .lib-row.static:hover .lr-name { color: inherit; }
+.lib-row.static { padding-right: 0; }
+.stamp { position: absolute; right: 0; top: 50%; width: 100px; height: 100px; transform: translateY(-50%) rotate(-9deg); color: var(--paper-accent); opacity: .9; font-family: var(--font-ui); pointer-events: none; }
+.stamp .mono { font-family: var(--font-mono); }
+.stamp text { fill: currentColor; }
+.lib-row.chosen .stamp { transform-origin: 50% 50%; top: auto; margin-top: -50px; right: 4px; top: 50%; }
+.field { display: grid; gap: 8px; margin-top: 36px; max-width: 420px; }
+.field-l { font-family: var(--font-mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 65%, transparent); }
+.name-in { font-family: var(--font-display); font-size: 24px; padding: 8px 0; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--paper-ink) 35%, transparent); background: none; color: var(--paper-ink); outline: none; transition: border-color .3s; }
+.name-in:focus { border-bottom-color: var(--paper-accent); }
+.name-in::placeholder { color: color-mix(in srgb, var(--paper-ink) 38%, transparent); font-style: italic; }
+.field-hint { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .06em; color: color-mix(in srgb, var(--paper-ink) 50%, transparent); }
+.issue-row { margin-top: 36px; display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+.issue-row .quiet-link { margin: 0; }
+.btn-brass { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-ui); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: 15px 26px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -10px rgba(0,0,0,.6); transition: transform .2s, box-shadow .2s; }
+.btn-brass:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 12px 22px -10px rgba(0,0,0,.65); }
+.btn-brass svg.i { transition: transform .25s; } .btn-brass:hover svg.i { transform: translateX(3px); }
+
+/* --- the card page --- */
+.card-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 88px); margin-top: 56px; align-items: start; }
+.card-well { display: grid; gap: 18px; justify-items: start; padding-top: 6px; }
+.turn-link { margin: 0; }
+.card-side .zone + .zone { margin-top: 44px; }
+.pocket.list { grid-template-columns: 1fr; grid-auto-rows: auto; }
+.side-empty { font-family: var(--font-body); font-style: italic; margin: 0; color: color-mix(in srgb, var(--paper-ink) 70%, transparent); }
+/* the card itself: 85.6 × 54 proportions, card stock, hinge on the left like the cover */
+.lcard { --cw: min(440px, 100%); position: relative; width: var(--cw); aspect-ratio: 1.586; perspective: 1400px; cursor: pointer; transition: transform calc(.62s * var(--dur)) cubic-bezier(.4, 0, .2, 1); transform-style: preserve-3d; }
+.lcard:focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 8px; }
+.lc { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; transform-origin: 0 50%; transition: transform calc(.62s * var(--dur)) cubic-bezier(.4, 0, .2, 1); background: linear-gradient(135deg, rgba(255,255,255,.35), rgba(255,255,255,0) 60%), #f0e6cf var(--stock-photo) center / cover no-repeat; color: var(--paper-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(60,40,20,.12), 0 24px 40px -20px rgba(0,0,0,.7), 0 2px 4px rgba(0,0,0,.18); }
+.lc-back { transform: rotateY(180deg); }
+/* both faces swing on the left hinge — the front leaves to the left, the back arrives from behind it and lands in place */
+.lcard.turned .lc-front { transform: rotateY(-180deg); }
+.lcard.turned .lc-back { transform: rotateY(0deg); }
+.lcard:hover:not(.turned) { transform: translateY(-3px) rotateX(1.5deg); }
+.lc-front { display: grid; grid-template-rows: auto 1fr auto; padding: 22px 26px 20px 42px; }
+.lc-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 22px; background-color: var(--card-cloth, #4a2318); background-image: var(--cloth), linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.16) 30%, rgba(255,255,255,.04) 60%, rgba(0,0,0,.3)); box-shadow: inset -1px 0 0 rgba(0,0,0,.35), 1px 0 2px rgba(0,0,0,.25); }
+.lc-spine::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 50%; width: 1px; background: linear-gradient(180deg, transparent, rgba(232,206,140,.6) 20%, rgba(232,206,140,.6) 80%, transparent); }
+.lc-top { display: flex; justify-content: space-between; align-items: baseline; }
+.lc-mark { font-family: var(--font-display); font-style: italic; font-size: 22px; color: var(--accent); letter-spacing: -.01em; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.lc-tag { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 60%, transparent); }
+.lc-mid { display: grid; align-content: center; gap: 3px; }
+.lc-l { font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 55%, transparent); }
+.lc-name { font-family: var(--font-display); font-size: clamp(20px, calc(var(--cw) * .062), 27px); line-height: 1.1; margin-bottom: 12px; text-shadow: 0 1px 0 rgba(255,255,255,.55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-lib { font-family: var(--font-ui); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--paper-accent); line-height: 1.2; }
+.lc-bot { display: flex; justify-content: space-between; align-items: flex-end; }
+.lc-since { font-family: var(--font-mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 65%, transparent); padding-bottom: 6px; }
+.lc-front .stamp { position: static; width: 78px; height: 78px; margin: -22px -6px -14px 0; transform: rotate(-11deg); opacity: .82; }
+/* back: a checkout slip */
+.lc-back { padding: 20px 26px 18px; display: grid; grid-template-rows: 1fr auto; gap: 10px; transform: rotateY(180deg); }
+.slip { display: grid; grid-template-rows: auto repeat(5, 1fr); border: 1px solid color-mix(in srgb, var(--paper-ink) 40%, transparent); }
+.slip-h { display: flex; justify-content: space-between; padding: 6px 10px; font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .18em; text-transform: uppercase; border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 40%, transparent); color: color-mix(in srgb, var(--paper-ink) 70%, transparent); }
+.slip-r { border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 22%, transparent); display: flex; align-items: center; padding: 0 10px; min-height: 18px; }
+.slip-r:last-child { border-bottom: 0; }
+.slip-stamp { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--paper-accent); transform: rotate(-2deg) translateY(-1px); opacity: .85; }
+.lc-note { margin: 0; font-family: var(--font-mono); font-size: 7.5px; line-height: 1.5; letter-spacing: .03em; color: color-mix(in srgb, var(--paper-ink) 65%, transparent); }
+/* ghost card: nothing issued yet */
+.lcard.ghost { display: grid; place-content: center; gap: 6px; text-align: center; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--paper-ink) 40%, transparent); color: var(--paper-ink); transition: border-color .3s, transform .3s; padding: 24px; }
+.lcard.ghost:hover { border-color: var(--paper-accent); transform: translateY(-2px); }
+.ghost-l { font-family: var(--font-display); font-style: italic; font-size: 24px; }
+.ghost-t { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 60%, transparent); margin-bottom: 18px; }
+.lcard.ghost .btn-brass { justify-self: center; }
+/* the pocket's unset Borrow card */
+.pk.unset { border-style: dashed; }
+.pk.unset .pk-t::before { content: "+ "; }
+
+@media (max-width: 720px) {
+  #view-desk { padding: 0 0 40px; }
+  .paper { max-width: none; min-height: calc(100vh - var(--nav-h)); padding: 36px 22px 48px; box-shadow: none; }
+  .pane-head h1 { font-size: 42px; }
+  .find-wrap { margin-top: 36px; }
+  .find { font-size: 22px; }
+  .lib-row { grid-template-columns: minmax(0, 1fr) 18px; grid-template-areas: "name arrow" "place arrow" "note arrow"; padding: 16px 0; }
+  .lr-note { margin-top: 8px; }
+  .lib-row.chosen, .lib-row.static { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "place" "note"; padding-right: 96px; }
+  .stamp { width: 82px; height: 82px; }
+  .skip { position: static; margin-top: 28px; flex-direction: row; align-items: baseline; text-align: left; max-width: none; gap: 14px; }
+  .card-grid { grid-template-columns: 1fr; gap: 44px; margin-top: 40px; }
+  .lcard { --cw: 100%; }
+  .lc-front { padding: 16px 18px 14px 34px; }
+  .lc-spine { width: 18px; }
+  .lc-mark { font-size: 19px; }
+  .lc-front .stamp { width: 66px; height: 66px; }
+  .lc-back { padding: 16px 18px 14px; }
+}
+
 </style>
 <style>
   :root {
@@ -937,19 +1075,56 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     buy: b => 'https://bookshop.org/search?keywords=' + enc(b.title + ' ' + b.author),
     audio: b => 'https://libro.fm/search?q=' + enc(b.title),
     borrow: (b, lib) => 'https://libbyapp.com/search/' + (lib || 'nypl') + '/search/query-' + enc(b.title) + '/page-1',
+    libby: lib => 'https://libbyapp.com/library/' + (lib.libby || lib.id),
+    worldcat: lib => 'https://search.worldcat.org/libraries?q=' + enc(lib.label),
     sell: b => 'https://pangobooks.com/search?q=' + enc(b.title),
   };
 
+  /* Library systems the picker can find. `zips` are ZIP / postal-code prefixes for the
+     "type your ZIP" path; `libby` is the system's Libby slug. The app only builds deep
+     links from these — it never checks hours, holdings or availability. */
+  const L = (id, label, place, zips, libby) => ({ id, label, place, zips, libby: libby || id });
   const LIBRARIES = [
-    { id: 'nypl', label: 'New York Public Library' },
-    { id: 'lapl', label: 'Los Angeles Public Library' },
-    { id: 'chipublib', label: 'Chicago Public Library' },
-    { id: 'sfpl', label: 'San Francisco Public Library' },
-    { id: 'bpl', label: 'Boston Public Library' },
-    { id: 'toronto', label: 'Toronto Public Library' },
+    L('nypl', 'New York Public Library', 'New York, NY', ['100', '101', '102', '104']),
+    L('brooklyn', 'Brooklyn Public Library', 'Brooklyn, NY', ['112']),
+    L('queens', 'Queens Public Library', 'Queens, NY', ['110', '111', '113', '114', '116']),
+    L('lapl', 'Los Angeles Public Library', 'Los Angeles, CA', ['900', '901']),
+    L('lacountylibrary', 'LA County Library', 'Downey, CA', ['902', '903', '904', '905', '906', '907', '908', '910', '911', '912', '913', '914', '915', '916', '917', '918']),
+    L('chipublib', 'Chicago Public Library', 'Chicago, IL', ['606']),
+    L('sfpl', 'San Francisco Public Library', 'San Francisco, CA', ['941']),
+    L('bpl', 'Boston Public Library', 'Boston, MA', ['021', '022']),
+    L('toronto', 'Toronto Public Library', 'Toronto, ON', ['M']),
+    L('spl', 'Seattle Public Library', 'Seattle, WA', ['981']),
+    L('kcls', 'King County Library System', 'Issaquah, WA', ['980', '982']),
+    L('multcolib', 'Multnomah County Library', 'Portland, OR', ['972']),
+    L('denver', 'Denver Public Library', 'Denver, CO', ['802']),
+    L('austin', 'Austin Public Library', 'Austin, TX', ['787']),
+    L('houston', 'Houston Public Library', 'Houston, TX', ['770', '772']),
+    L('dallas', 'Dallas Public Library', 'Dallas, TX', ['752', '753']),
+    L('phoenix', 'Phoenix Public Library', 'Phoenix, AZ', ['850', '851']),
+    L('sandiego', 'San Diego Public Library', 'San Diego, CA', ['921']),
+    L('dclibrary', 'DC Public Library', 'Washington, DC', ['200']),
+    L('freelibrary', 'Free Library of Philadelphia', 'Philadelphia, PA', ['191']),
+    L('afpls', 'Atlanta-Fulton Public Library', 'Atlanta, GA', ['303']),
+    L('mdpls', 'Miami-Dade Public Library', 'Miami, FL', ['331', '332']),
+    L('hclib', 'Hennepin County Library', 'Minneapolis, MN', ['553', '554']),
+    L('detroit', 'Detroit Public Library', 'Detroit, MI', ['482']),
+    L('vpl', 'Vancouver Public Library', 'Vancouver, BC', ['V5', 'V6']),
+    L('cml', 'Columbus Metropolitan Library', 'Columbus, OH', ['432']),
+    L('nashville', 'Nashville Public Library', 'Nashville, TN', ['372']),
+    L('slcpl', 'Salt Lake City Public Library', 'Salt Lake City, UT', ['841']),
   ];
+  /* Search: a ZIP / postal code matches by prefix, anything else matches name or town.
+     Name matches rank above town matches; the order is otherwise the list's own. */
+  function findLibraries(q) {
+    q = (q || '').trim().toLowerCase();
+    if (!q) return LIBRARIES.slice(0, 6);
+    if (/^[a-z]?\d/.test(q)) return LIBRARIES.filter(l => l.zips.some(z => z.toLowerCase().startsWith(q) || q.startsWith(z.toLowerCase())));
+    const score = l => l.label.toLowerCase().startsWith(q) ? 3 : l.label.toLowerCase().includes(q) ? 2 : l.place.toLowerCase().includes(q) ? 1 : 0;
+    return LIBRARIES.map(l => [score(l), l]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  }
 
-  window.Catalog = { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES };
+  window.Catalog = { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES, findLibraries };
 })();
 
 /* App engine: library (spine-out bookcase), bookstore (cover-out display),
@@ -957,7 +1132,7 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
    Style pages call Engine.mount(config). */
 (function () {
   'use strict';
-  const { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES } = window.Catalog;
+  const { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES, findLibraries } = window.Catalog;
   const T = window.Textures;
   const $ = (s, r = document) => r.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => {
@@ -978,6 +1153,7 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     expand: '<svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     sound: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
     arrow: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m5 12 5 5L20 7"/></svg>',
   };
   const html = (tag, markup) => { const e = document.createElement(tag); e.innerHTML = markup; return e; };
   const svg = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
@@ -1046,7 +1222,7 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
   const DONE = new Set(['finished', 'dnf', 'reread']);
   const zoneHead = (label, extra) => h('div', { class: 'zh' }, h('span', { class: 'zh-l' }, label), h('i', { class: 'zh-rule' }), extra);
   function rightPage(b, opts) {
-    const S = { st: store.get('status:' + b.id, b.status), my: store.get('rating:' + b.id, b.myRating || 0), lib: store.get('lib', 'nypl'), more: false };
+    const S = { st: store.get('status:' + b.id, b.status), my: store.get('rating:' + b.id, b.myRating || 0), lib: store.get('lib', null), more: false };
     const pg = h('div', { class: 'pg pg-content printed' });
     const runHead = h('div', { class: 'run-head' }, b.title);
     const zStatus = h('section', { class: 'zone z-status', 'aria-label': 'Reading status' });
@@ -1094,8 +1270,13 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
         LIBRARIES.map(l => h('option', { value: l.id, selected: l.id === S.lib ? '' : null }, l.label)));
       const card = (key, label, title, sub, href) => h('a', { class: 'pk', 'data-k': key, href, target: '_blank', rel: 'noopener' },
         h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub));
+      const home = LIBRARIES.find(l => l.id === S.lib);
+      // no home library yet: the Borrow deep link is hidden; the card routes to the picker instead
+      const setLib = card('borrow', 'Checkout card', 'Set a library', 'pick a home library to borrow it free', '#');
+      setLib.classList.add('unset'); setLib.removeAttribute('target');
+      setLib.addEventListener('click', e => { e.preventDefault(); closeBook(); setView('onboard'); });
       const cards = {
-        borrow: card('borrow', 'Checkout card', 'Borrow it', h('span', { class: 'lib-pick' }, 'free at ', h('span', { class: 'lib-name' }, LIBRARIES.find(l => l.id === S.lib).label, h('i', { class: 'chev' }), libSel)), LINKS.borrow(b, S.lib)),
+        borrow: home ? card('borrow', 'Checkout card', 'Borrow it', h('span', { class: 'lib-pick' }, 'free at ', h('span', { class: 'lib-name' }, home.label, h('i', { class: 'chev' }), libSel)), LINKS.borrow(b, S.lib)) : setLib,
         buy: done ? card('buy', 'Receipt', 'Gift a copy', `Bookshop.org · ${money(b.price)}`, LINKS.buy(b)) : card('buy', 'Receipt', 'Buy it local', 'Bookshop.org · indie stores', LINKS.buy(b)),
         listen: card('listen', 'Cassette · Side A', 'Listen to it', 'audiobook on Libro.fm', LINKS.audio(b)),
         pass: card('pass', 'Ex libris', 'Pass it on', 'sell or swap when done', LINKS.sell(b)),
@@ -1179,14 +1360,16 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     if (cfg.assets) {
       document.body.append(h('div', { class: 'backdrop', id: 'backdrop' }, h('div', { class: 'bd-layer', id: 'bd-a' }), h('div', { class: 'bd-layer', id: 'bd-b' }), h('div', { class: 'lampglow' })));
       if (cfg.assets.scene) document.documentElement.style.setProperty('--scene-photo', `url(${cfg.assets.scene})`);
-      for (const k of ['shelf', 'display', 'crown', 'endpaper', 'page']) if (cfg.assets[k]) document.documentElement.style.setProperty('--' + k + '-photo', `url(${cfg.assets[k]})`);
+      for (const k of ['shelf', 'display', 'crown', 'endpaper', 'page', 'stock', 'desk']) if (cfg.assets[k]) document.documentElement.style.setProperty('--' + k + '-photo', `url(${cfg.assets[k]})`);
       if (cfg.assets.shelf) document.body.classList.add('photo-shelves');
       if (cfg.assets.page) document.body.classList.add('photo-pages');
       document.body.classList.add('has-photos');
     }
-    document.body.append(nav(), libraryView(), storeView(), sceneView(), stageEl(), h('canvas', { class: 'dust', id: 'dust', 'aria-hidden': 'true' }));
+    document.body.append(nav(), libraryView(), storeView(), deskView(), sceneView(), stageEl(), h('canvas', { class: 'dust', id: 'dust', 'aria-hidden': 'true' }));
     applyWood(App.shelfStyle);
     setBackdrop('library');
+    // first run: the one-time library picker (skippable) sits where the library will be
+    if (!store.get('onboarded', false)) { document.body.dataset.view = 'onboard'; renderOnboard(); syncTabs('onboard'); }
     App.fresh = true;
     renderLibrary(); renderStore();
     App.fresh = false;
@@ -1254,24 +1437,33 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     const cfg = App.cfg;
     const tabs = h('div', { class: 'tabs', role: 'tablist' },
       h('button', { role: 'tab', 'aria-selected': 'true', onclick: () => setView('library') }, 'My library'),
-      h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setView('store') }, 'Bookstore'));
+      h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setView('store') }, 'Bookstore'),
+      h('button', { role: 'tab', 'aria-selected': 'false', 'data-view': 'card', onclick: () => setView('card') }, 'My card'));
     const input = h('input', { type: 'search', placeholder: cfg.searchPlaceholder || 'Search titles, authors', 'aria-label': 'Search', oninput: e => { App.q = e.target.value.trim().toLowerCase(); if (App.q && document.body.dataset.view === 'library') setView('store'); renderStore(); renderLibrary(); } });
     input.addEventListener('focus', () => { if (cfg.searchGoesToStore !== false && document.body.dataset.view === 'library' && App.q) setView('store'); });
     return h('header', { class: 'nav' },
       h('a', { class: 'brand', href: '#' }, cfg.name, h('small', {}, cfg.tag)),
       tabs,
-      h('div', { class: 'nav-right' }, h('label', { class: 'search' }, svg(ICONS.search), input), h('button', { class: 'icon-btn', id: 'sound-btn', 'aria-label': 'Shop sounds', 'aria-pressed': 'true', title: 'Shop sounds', onclick: () => sound.toggle() }, svg(ICONS.sound)), h('button', { class: 'icon-btn', 'aria-label': 'Account' }, svg(ICONS.user)), h('button', { class: 'icon-btn', 'aria-label': 'Bag' }, svg(ICONS.bag))));
+      h('div', { class: 'nav-right' }, h('label', { class: 'search' }, svg(ICONS.search), input), h('button', { class: 'icon-btn', id: 'sound-btn', 'aria-label': 'Shop sounds', 'aria-pressed': 'true', title: 'Shop sounds', onclick: () => sound.toggle() }, svg(ICONS.sound)), h('button', { class: 'icon-btn', 'aria-label': 'Your library card', onclick: () => setView('card') }, svg(ICONS.user)), h('button', { class: 'icon-btn', 'aria-label': 'Bag' }, svg(ICONS.bag))));
   }
-  function setView(v) {
+  const DESK = new Set(['onboard', 'card']);
+  function setView(v, opts = {}) {
     const was = document.body.dataset.view;
     document.body.dataset.view = v;
     if (v !== was) {
       if (v === 'store') { renderStore(); if (was !== 'shelf') sound.bell(); } if (v === 'library') renderLibrary();
+      if (v === 'onboard') renderOnboard(); if (v === 'card' && !opts.handoff) renderCard();
       setBackdrop(v === 'shelf' ? 'store' : v);
-      const sec = $('#view-' + v); if (sec) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+      // the two desk views share one sheet of paper: entering it from elsewhere steps through the door, moving between them does not
+      const sec = DESK.has(v) ? (DESK.has(was) ? null : $('#view-desk')) : $('#view-' + v);
+      if (sec) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
     }
-    document.querySelectorAll('.tabs [role=tab]').forEach((t, i) => t.setAttribute('aria-selected', String((i === 0 && v === 'library') || (i === 1 && v === 'store'))));
+    syncTabs(v);
     scrollTo({ top: 0 });
+  }
+  function syncTabs(v) {
+    const map = ['library', 'store', 'card'];
+    document.querySelectorAll('.tabs [role=tab]').forEach((t, i) => t.setAttribute('aria-selected', String(map[i] === v)));
   }
 
   // ---------- LIBRARY ----------
@@ -1366,6 +1558,162 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     caseEl.dataset.trim = (T.SHELF_STYLES[App.shelfStyle] || {}).trim || 'plain';
   }
   function frame(c) { c.append(h('div', { class: 'case-shadow' }), h('div', { class: 'frame l' }), h('div', { class: 'frame r' }), h('div', { class: 'frame top' }), h('div', { class: 'frame bottom' })); }
+
+  // ---------- THE DESK: home-library picker + library card, one sheet of paper ----------
+  /* Both are paper pages laid on the desk. They share one sheet so the picker's
+     confirmation and the issued card are one continuous moment: the sheet stays,
+     the card rises out of the confirmation and slides into its place. */
+  function deskView() {
+    return h('section', { id: 'view-desk', class: 'view' },
+      h('div', { class: 'paper' }, h('div', { class: 'pane pane-onboard', id: 'pane-onboard' }), h('div', { class: 'pane pane-card', id: 'pane-card' })));
+  }
+  const homeLib = () => LIBRARIES.find(l => l.id === store.get('lib', null)) || null;
+  const fmtDate = ts => new Date(ts).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmtMonth = ts => new Date(ts).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const paneHead = (eyebrow, title, lede) => h('div', { class: 'pane-head' }, h('div', { class: 'eyebrow' }, eyebrow), html('h1', title), lede ? h('p', {}, lede) : null);
+  const EASE = 'cubic-bezier(.45, 0, .2, 1)';
+  /* pos() relative to the paper so FLIP deltas survive scrolling */
+  const rectOf = el => el.getBoundingClientRect();
+
+  function renderOnboard() {
+    const pane = $('#pane-onboard'); pane.innerHTML = '';
+    const current = homeLib();
+    const O = { q: '', pick: null };
+    const head = paneHead('One-time setup', 'Find your <em>local</em> library', 'Pick your home library system and every Borrow button will point straight at it. We only make links — nothing here checks hours, holdings or availability.');
+    const input = h('input', { class: 'find', type: 'search', placeholder: 'ZIP code or library name', 'aria-label': 'ZIP code or library name', autocomplete: 'off', spellcheck: 'false', oninput: e => { O.q = e.target.value; buildResults(); } });
+    const findWrap = h('div', { class: 'find-wrap' }, svg(ICONS.search), input);
+    const results = h('div', { class: 'results', role: 'listbox', 'aria-label': 'Library systems' });
+    const confirm = h('div', { class: 'confirm', hidden: '' });
+    const skip = h('div', { class: 'skip' },
+      h('button', { class: 'quiet-link', onclick: () => finish(null) }, 'Skip for now'),
+      h('span', { class: 'skip-hint' }, 'Borrow buttons will be hidden until you pick a library.'));
+    const row = (l, extra) => h('button', { class: 'lib-row', role: 'option', 'data-id': l.id, onclick: () => choose(l) },
+      h('span', { class: 'lr-name' }, l.label, l.id === (current && current.id) ? h('span', { class: 'lr-tag' }, 'current') : null),
+      h('span', { class: 'lr-place' }, l.place),
+      h('span', { class: 'lr-note' }, 'Connects to Libby'),
+      svg(ICONS.arrow));
+    function buildResults() {
+      results.innerHTML = '';
+      const q = O.q.trim(), list = findLibraries(q);
+      const label = !q ? 'Common systems' : list.length ? `${list.length} matching system${list.length === 1 ? '' : 's'}` : 'No match';
+      results.append(zoneHead(label, !q ? h('span', { class: 'zh-hint' }, 'or type a ZIP') : null));
+      if (!list.length) { results.append(h('p', { class: 'no-match' }, `Nothing matches “${q}”. Try the town, or the system’s name.`)); return; }
+      list.forEach((l, i) => { const r = row(l); r.style.setProperty('--i', String(i)); results.append(r); });
+    }
+    /* select: the chosen row slides up into the confirmation while the rest of the list fades away (FLIP, leaf easing) */
+    function choose(l) {
+      O.pick = l;
+      const from = rectOf(results.querySelector(`[data-id="${l.id}"]`));
+      buildConfirm(l);
+      findWrap.classList.add('gone'); results.classList.add('gone'); confirm.hidden = false;
+      const chosen = confirm.querySelector('.chosen');
+      const to = rectOf(chosen);
+      const dur = ms(700);
+      chosen.animate([{ transform: `translateY(${from.top - to.top}px)` }, { transform: 'none' }], { duration: dur, easing: EASE });
+      [...confirm.children].filter(c => c !== chosen).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .35 }, { opacity: 1, transform: 'none' }], { duration: dur, easing: 'ease-out' }));
+      const stamp = confirm.querySelector('.stamp');
+      stamp.animate([{ opacity: 0, transform: 'rotate(-9deg) scale(1.35)' }, { opacity: .9, transform: 'rotate(-9deg) scale(1)' }], { duration: ms(260), delay: ms(420), easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+      setTimeout(() => sound.thump(), ms(430));
+      sound.page();
+      setTimeout(() => confirm.querySelector('.name-in').focus({ preventScroll: true }), dur);
+    }
+    function unchoose() {
+      O.pick = null; confirm.hidden = true; findWrap.classList.remove('gone'); results.classList.remove('gone');
+      results.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(400) }); input.focus();
+    }
+    function buildConfirm(l) {
+      confirm.innerHTML = '';
+      const card = store.get('card', null);
+      const name = h('input', { class: 'name-in', type: 'text', placeholder: 'Your name', 'aria-label': 'Name on the card', autocomplete: 'name', maxlength: '40', value: card ? card.name : '' });
+      name.addEventListener('keydown', e => { if (e.key === 'Enter') issue(); });
+      const issue = () => finish(l, name.value.trim());
+      confirm.append(
+        zoneHead('Your home library'),
+        h('div', { class: 'lib-row chosen' }, h('span', { class: 'lr-name' }, l.label), h('span', { class: 'lr-place' }, l.place), h('span', { class: 'lr-note' }, 'Connects to Libby'), stampEl('Home library', 'Set', Date.now())),
+        h('label', { class: 'field' }, h('span', { class: 'field-l' }, 'Name on the card'), name, h('span', { class: 'field-hint' }, 'optional · it’s a keepsake, not ID')),
+        h('div', { class: 'issue-row' }, h('button', { class: 'btn-brass', onclick: issue }, 'Issue my card', svg(ICONS.arrow)), h('button', { class: 'quiet-link', onclick: unchoose }, 'Not this one')));
+    }
+    /* finish: null = skipped. Issuing hands off to the card page as one motion. */
+    function finish(l, name) {
+      store.set('onboarded', true);
+      if (!l) { setView('library'); return; }
+      store.set('lib', l.id);
+      const prev = store.get('card', null);
+      store.set('card', { name: name || '', issued: prev && prev.lib === l.id ? prev.issued : Date.now(), lib: l.id });
+      handoffToCard(confirm.querySelector('.chosen'));
+    }
+    pane.append(head, skip, findWrap, results, confirm);
+    buildResults();
+    setTimeout(() => { if (document.body.dataset.view === 'onboard') input.focus({ preventScroll: true }); }, ms(900));
+  }
+
+  /* the issued card rises out of the confirmation and settles into its place on the card page;
+     the rest of the card page fades in behind the motion */
+  function handoffToCard(fromEl) {
+    const from = rectOf(fromEl);
+    renderCard();
+    setView('card', { handoff: true });
+    const pane = $('#pane-card'), card = pane.querySelector('.lcard');
+    const to = rectOf(card);
+    const dur = ms(1000);
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top - to.top;
+    card.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(.72)`, opacity: 0 },
+      { opacity: 1, offset: .3 },
+      { transform: 'none', opacity: 1 }], { duration: dur, easing: EASE });
+    [...pane.querySelectorAll('.pane-head, .card-side')].forEach(el => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .35 }, { opacity: 1, transform: 'none' }], { duration: dur, easing: 'ease-out' }));
+    sound.page();
+    setTimeout(() => sound.thump(), dur * .85);
+  }
+
+  let uid = 0;
+  function stampEl(ring, word, ts) {
+    const id = 'sp' + (++uid);
+    return svg(`<svg class="stamp" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="${id}" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" stroke-width="1"/><text font-size="8.6" letter-spacing="1.9" font-weight="700"><textPath href="#${id}">${ring.toUpperCase()} · NIGHT STUDY · </textPath></text><text x="50" y="48" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="1.5">${word.toUpperCase()}</text><text x="50" y="59" text-anchor="middle" font-size="5.8" letter-spacing=".8" class="mono">${fmtDate(ts).toUpperCase()}</text></svg>`);
+  }
+  /* the card: front = keepsake, back = checkout slip. Turns on the left hinge like the cover. */
+  function cardEl(card, lib) {
+    const front = h('div', { class: 'lc lc-front' },
+      h('div', { class: 'lc-spine' }),
+      h('div', { class: 'lc-top' }, h('span', { class: 'lc-mark' }, App.cfg.name), h('span', { class: 'lc-tag' }, App.cfg.tag)),
+      h('div', { class: 'lc-mid' }, h('div', { class: 'lc-l' }, 'Member'), h('div', { class: 'lc-name' }, card.name || 'Reader after hours'), h('div', { class: 'lc-l' }, 'Home library'), h('div', { class: 'lc-lib' }, lib.label)),
+      h('div', { class: 'lc-bot' }, h('span', { class: 'lc-since' }, 'Member since ', fmtMonth(card.issued)), stampEl('Home library', 'Issued', card.issued)));
+    const slip = h('div', { class: 'slip' }, h('div', { class: 'slip-h' }, h('span', {}, 'Date due'), h('span', {}, 'Ex libris')),
+      ...Array.from({ length: 5 }, (_, i) => h('div', { class: 'slip-r' }, i === 0 ? h('span', { class: 'slip-stamp' }, fmtDate(card.issued)) : null)));
+    const back = h('div', { class: 'lc lc-back' }, slip, h('p', { class: 'lc-note' }, `A keepsake from ${App.cfg.name}, not a library card. It opens links to ${lib.label}’s catalogue — it won’t work at the desk.`));
+    const el = h('div', { class: 'lcard', role: 'button', tabindex: '0', 'aria-label': 'Your library card. Activate to turn it over.' }, front, back);
+    const turn = () => { el.classList.toggle('turned'); sound.page(); };
+    el.addEventListener('click', turn);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); } });
+    return el;
+  }
+  function renderCard() {
+    const pane = $('#pane-card'); pane.innerHTML = '';
+    const lib = homeLib(), card = store.get('card', null);
+    const link = (label, title, sub, href) => h('a', { class: 'pk', href, target: '_blank', rel: 'noopener' }, h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub));
+    const route = (label, title, sub) => { const a = h('a', { class: 'pk', href: '#' }, h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub)); a.addEventListener('click', e => { e.preventDefault(); setView('onboard'); }); return a; };
+    if (lib) {
+      const c = card && card.lib === lib.id ? card : { name: card ? card.name : '', issued: Date.now(), lib: lib.id };
+      const el = cardEl(c, lib);
+      const libby = link('Checkout card', 'Open in Libby', lib.label + ' on Libby', LINKS.libby(lib)); libby.classList.add('em');
+      pane.append(
+        paneHead('Your card', 'Issued <em>after hours</em>', 'Keep it in the back pocket. It points every Borrow button at your library — it doesn’t replace the card in your wallet.'),
+        h('div', { class: 'card-grid' },
+          h('div', { class: 'card-well' }, el, h('button', { class: 'quiet-link turn-link', onclick: () => el.click() }, 'Turn it over')),
+          h('div', { class: 'card-side' },
+            h('section', { class: 'zone' }, zoneHead('Home library'), h('div', { class: 'lib-row static' }, h('span', { class: 'lr-name' }, lib.label), h('span', { class: 'lr-place' }, lib.place), h('span', { class: 'lr-note' }, 'Connects to Libby'))),
+            h('section', { class: 'zone' }, zoneHead('In the back pocket'), h('div', { class: 'pocket list' }, libby, link('Catalogue', 'Search WorldCat', 'find it on a shelf near you', LINKS.worldcat(lib)), route('Ex libris', 'Change my library', 'back to the picker'))))));
+    } else {
+      const ghost = h('button', { class: 'lcard ghost', onclick: () => setView('onboard') }, h('span', { class: 'ghost-l' }, 'Add your library'), h('span', { class: 'ghost-t' }, 'to get your card'), h('span', { class: 'btn-brass' }, 'Find my library', svg(ICONS.arrow)));
+      pane.append(
+        paneHead('Your card', 'Nothing <em>issued</em> yet', 'Pick a home library and we’ll print you one. Until then, Borrow buttons stay hidden.'),
+        h('div', { class: 'card-grid' },
+          h('div', { class: 'card-well' }, ghost),
+          h('div', { class: 'card-side' },
+            h('section', { class: 'zone' }, zoneHead('Home library'), h('p', { class: 'side-empty' }, 'None yet. It takes one search — a ZIP code or a name.')),
+            h('section', { class: 'zone' }, zoneHead('In the back pocket'), h('div', { class: 'pocket list' }, (() => { const r = route('Checkout card', 'Find my library', 'ZIP code or library name'); r.classList.add('em'); return r; })())))));
+    }
+  }
 
   // ---------- FULLSCREEN SCENE ----------
   function sceneView() {
@@ -1512,7 +1860,7 @@ body.photo-shelves .shelf-books { transform: none; contain: layout; }
     }, ms(1200));
   }
 
-  window.Engine = { mount, setView, applyWood, openBook, closeBook };
+  window.Engine = { mount, setView, applyWood, openBook, closeBook, renderOnboard, renderCard };
 })();
 
 </script>

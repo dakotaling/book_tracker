@@ -22,6 +22,8 @@ Steps: `{eval}`, `{wait:ms}`, `{shot:"name"}`, `{viewport:[w,h]}` (<800 wide = m
 - Library spines: `#view-library .spine-img[aria-label="Title by Author"]` (baked canvases). Store books: `#view-store .book`. `Engine.setView('store'|'library')`, `Engine.closeBook()`.
 - Open book right page: `#stage .leaf-front .pg` (plain `.pg.printed` also matches the reviews page underneath). Pills: `.pill`, disclosure: `.disclose`. Rating: `.rate .stars`.
 - Mobile sheet tabs: `#sheet [role=tab]` ("About", "Get it", "Reviews").
+- Desk views (`#view-desk`, one sheet, two panes): picker input `.find`, rows `.lib-row[data-id=<lib>]`, confirmation `.confirm` (`.chosen`, `.name-in`, `.btn-brass`), card `#pane-card .lcard` (click = turn), empty state `.lcard.ghost`. `Engine.setView('onboard'|'card')`.
+- **First run lands on the picker**: after `localStorage.clear()` the view is `onboard`, not `library`. `Engine.setView('store'|'library')` still works from there; to start with a library set, `localStorage.setItem('bookapp:onboarded','true'); localStorage.setItem('bookapp:lib','"brooklyn"')` before reload. With no `bookapp:lib` the pocket's Borrow card is the dashed `.pk.unset` "Set a library".
 
 ## Recipes
 Off-shelf → set status → on-shelf (one run, ~2.8 s per open):
@@ -42,7 +44,16 @@ Hover sweep on the library: `{"sweep":[200,520,1240,5000]}` with the same sample
 
 Side-by-side for review: write a small HTML page with the two shots in a 2-column grid, then `node tools/cdp.mjs file://…/compare.html cmp '[{"viewport":[2000,680]},{"wait":800},{"shot":"side-by-side"}]'` and send it with SendUserFile. No ImageMagick/PIL on this machine.
 
+Picker → card handoff (one run):
+```json
+[{"eval":"localStorage.clear(); location.reload(); 1"},{"wait":2500},{"eval":"document.fonts.ready.then(()=>1)"},{"wait":1200},{"shot":"onboard"},
+ {"eval":"(()=>{document.querySelector('.lib-row[data-id=brooklyn]').click();return 1})()"},{"wait":1100},{"shot":"confirm"},
+ {"eval":"(()=>{document.querySelector('.name-in').value='Reader';document.querySelector('.btn-brass').click();return 1})()"},{"wait":450},{"shot":"handoff-mid"},{"wait":900},{"shot":"card"},
+ {"eval":"(()=>{document.querySelector('.lcard').click();return 1})()"},{"wait":800},{"shot":"card-back"}]
+```
+
 ## Checklist before republishing
+- [ ] Picker (empty, a ZIP, a name), confirmation, handoff mid-frame, card front/back, empty card state — at 1440×900 and 390×844
 - [ ] Both page arrangements + their open popover, at 1440×900
 - [ ] Mobile sheet "Get it" tab at 390×844 (new paper-page classes need `.sheet` overrides)
 - [ ] Footer / folio still on the page; cover not clipped at the viewport edge; panel clear of the book

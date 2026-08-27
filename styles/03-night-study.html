@@ -72,6 +72,11 @@
   .close-x { background: transparent; border-radius: 0; border-color: var(--accent-2); color: var(--ink); font-family: var(--font-mono); }
   .close-x:hover { background: var(--accent-2); color: #17110d; }
   .pg .eyebrow { color: var(--paper-accent); }
+  /* the desk: picker + card on a cream sheet over the lamplit desk photo */
+  #view-desk { --card-cloth: #4a2318; --desk-opacity: 1; }
+  .paper { border-radius: 0; }
+  .btn-brass { border-radius: 0; background: linear-gradient(180deg, #e2c574, #b8933f); }
+  .lcard .lc, .lcard.ghost { border-radius: 10px; }
   /* scene */
   .scene-bg::before { background: radial-gradient(circle, rgba(255,200,120,.55), rgba(255,200,120,0) 70%); left: 4%; top: 30%; width: 26%; height: 40%; filter: blur(40px); }
   .scene-head h1 { font-style: italic; }
@@ -92,7 +97,7 @@
 <script>
   Engine.mount({
     name: 'Night Study', tag: 'after hours', imprint: 'Night Study · Lamplit edition', defaultShelf: 'mahogany',
-    assets: { scene: '../assets/shop.jpg', wall: '../assets/study.jpg', wood: { mahogany: '../assets/wood.jpg' }, shelf: '../assets/shelf-row.jpg', display: '../assets/display-row.jpg', crown: '../assets/crown-strip.jpg', endpaper: '../assets/endpaper.jpg', page: '../assets/page.jpg' },
+    assets: { scene: '../assets/shop.jpg', wall: '../assets/study.jpg', wood: { mahogany: '../assets/wood.jpg' }, shelf: '../assets/shelf-row.jpg', display: '../assets/display-row.jpg', crown: '../assets/crown-strip.jpg', endpaper: '../assets/endpaper.jpg', page: '../assets/page.jpg', stock: '../assets/card-stock.jpg', desk: '../assets/desk.jpg' },
     libraryEyebrow: 'The study', libraryTitle: 'Everything you’ve <em>kept</em>', libraryLede: 'Lamp on, door closed. Pull a spine to open it here, or take a shelf to the desk full-screen.',
     storeEyebrow: 'The night shop', storeTitle: 'Open <em>late</em>', storeLede: 'Face-out tables, quiet aisles. Lift a book to read the flap, or take a table to the desk.',
     tableLabels: ['Tonight’s picks', 'New arrivals', 'Long novels', 'Read in one sitting', 'Second-hand finds'],

@@ -3,7 +3,7 @@
    Style pages call Engine.mount(config). */
 (function () {
   'use strict';
-  const { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES } = window.Catalog;
+  const { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES, findLibraries } = window.Catalog;
   const T = window.Textures;
   const $ = (s, r = document) => r.querySelector(s);
   const h = (tag, attrs = {}, ...kids) => {
@@ -24,6 +24,7 @@
     expand: '<svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     sound: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
     arrow: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m5 12 5 5L20 7"/></svg>',
   };
   const html = (tag, markup) => { const e = document.createElement(tag); e.innerHTML = markup; return e; };
   const svg = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
@@ -92,7 +93,7 @@
   const DONE = new Set(['finished', 'dnf', 'reread']);
   const zoneHead = (label, extra) => h('div', { class: 'zh' }, h('span', { class: 'zh-l' }, label), h('i', { class: 'zh-rule' }), extra);
   function rightPage(b, opts) {
-    const S = { st: store.get('status:' + b.id, b.status), my: store.get('rating:' + b.id, b.myRating || 0), lib: store.get('lib', 'nypl'), more: false };
+    const S = { st: store.get('status:' + b.id, b.status), my: store.get('rating:' + b.id, b.myRating || 0), lib: store.get('lib', null), more: false };
     const pg = h('div', { class: 'pg pg-content printed' });
     const runHead = h('div', { class: 'run-head' }, b.title);
     const zStatus = h('section', { class: 'zone z-status', 'aria-label': 'Reading status' });
@@ -140,8 +141,13 @@
         LIBRARIES.map(l => h('option', { value: l.id, selected: l.id === S.lib ? '' : null }, l.label)));
       const card = (key, label, title, sub, href) => h('a', { class: 'pk', 'data-k': key, href, target: '_blank', rel: 'noopener' },
         h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub));
+      const home = LIBRARIES.find(l => l.id === S.lib);
+      // no home library yet: the Borrow deep link is hidden; the card routes to the picker instead
+      const setLib = card('borrow', 'Checkout card', 'Set a library', 'pick a home library to borrow it free', '#');
+      setLib.classList.add('unset'); setLib.removeAttribute('target');
+      setLib.addEventListener('click', e => { e.preventDefault(); closeBook(); setView('onboard'); });
       const cards = {
-        borrow: card('borrow', 'Checkout card', 'Borrow it', h('span', { class: 'lib-pick' }, 'free at ', h('span', { class: 'lib-name' }, LIBRARIES.find(l => l.id === S.lib).label, h('i', { class: 'chev' }), libSel)), LINKS.borrow(b, S.lib)),
+        borrow: home ? card('borrow', 'Checkout card', 'Borrow it', h('span', { class: 'lib-pick' }, 'free at ', h('span', { class: 'lib-name' }, home.label, h('i', { class: 'chev' }), libSel)), LINKS.borrow(b, S.lib)) : setLib,
         buy: done ? card('buy', 'Receipt', 'Gift a copy', `Bookshop.org · ${money(b.price)}`, LINKS.buy(b)) : card('buy', 'Receipt', 'Buy it local', 'Bookshop.org · indie stores', LINKS.buy(b)),
         listen: card('listen', 'Cassette · Side A', 'Listen to it', 'audiobook on Libro.fm', LINKS.audio(b)),
         pass: card('pass', 'Ex libris', 'Pass it on', 'sell or swap when done', LINKS.sell(b)),
@@ -225,14 +231,16 @@
     if (cfg.assets) {
       document.body.append(h('div', { class: 'backdrop', id: 'backdrop' }, h('div', { class: 'bd-layer', id: 'bd-a' }), h('div', { class: 'bd-layer', id: 'bd-b' }), h('div', { class: 'lampglow' })));
       if (cfg.assets.scene) document.documentElement.style.setProperty('--scene-photo', `url(${cfg.assets.scene})`);
-      for (const k of ['shelf', 'display', 'crown', 'endpaper', 'page']) if (cfg.assets[k]) document.documentElement.style.setProperty('--' + k + '-photo', `url(${cfg.assets[k]})`);
+      for (const k of ['shelf', 'display', 'crown', 'endpaper', 'page', 'stock', 'desk']) if (cfg.assets[k]) document.documentElement.style.setProperty('--' + k + '-photo', `url(${cfg.assets[k]})`);
       if (cfg.assets.shelf) document.body.classList.add('photo-shelves');
       if (cfg.assets.page) document.body.classList.add('photo-pages');
       document.body.classList.add('has-photos');
     }
-    document.body.append(nav(), libraryView(), storeView(), sceneView(), stageEl(), h('canvas', { class: 'dust', id: 'dust', 'aria-hidden': 'true' }));
+    document.body.append(nav(), libraryView(), storeView(), deskView(), sceneView(), stageEl(), h('canvas', { class: 'dust', id: 'dust', 'aria-hidden': 'true' }));
     applyWood(App.shelfStyle);
     setBackdrop('library');
+    // first run: the one-time library picker (skippable) sits where the library will be
+    if (!store.get('onboarded', false)) { document.body.dataset.view = 'onboard'; renderOnboard(); syncTabs('onboard'); }
     App.fresh = true;
     renderLibrary(); renderStore();
     App.fresh = false;
@@ -300,24 +308,33 @@
     const cfg = App.cfg;
     const tabs = h('div', { class: 'tabs', role: 'tablist' },
       h('button', { role: 'tab', 'aria-selected': 'true', onclick: () => setView('library') }, 'My library'),
-      h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setView('store') }, 'Bookstore'));
+      h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setView('store') }, 'Bookstore'),
+      h('button', { role: 'tab', 'aria-selected': 'false', 'data-view': 'card', onclick: () => setView('card') }, 'My card'));
     const input = h('input', { type: 'search', placeholder: cfg.searchPlaceholder || 'Search titles, authors', 'aria-label': 'Search', oninput: e => { App.q = e.target.value.trim().toLowerCase(); if (App.q && document.body.dataset.view === 'library') setView('store'); renderStore(); renderLibrary(); } });
     input.addEventListener('focus', () => { if (cfg.searchGoesToStore !== false && document.body.dataset.view === 'library' && App.q) setView('store'); });
     return h('header', { class: 'nav' },
       h('a', { class: 'brand', href: '#' }, cfg.name, h('small', {}, cfg.tag)),
       tabs,
-      h('div', { class: 'nav-right' }, h('label', { class: 'search' }, svg(ICONS.search), input), h('button', { class: 'icon-btn', id: 'sound-btn', 'aria-label': 'Shop sounds', 'aria-pressed': 'true', title: 'Shop sounds', onclick: () => sound.toggle() }, svg(ICONS.sound)), h('button', { class: 'icon-btn', 'aria-label': 'Account' }, svg(ICONS.user)), h('button', { class: 'icon-btn', 'aria-label': 'Bag' }, svg(ICONS.bag))));
+      h('div', { class: 'nav-right' }, h('label', { class: 'search' }, svg(ICONS.search), input), h('button', { class: 'icon-btn', id: 'sound-btn', 'aria-label': 'Shop sounds', 'aria-pressed': 'true', title: 'Shop sounds', onclick: () => sound.toggle() }, svg(ICONS.sound)), h('button', { class: 'icon-btn', 'aria-label': 'Your library card', onclick: () => setView('card') }, svg(ICONS.user)), h('button', { class: 'icon-btn', 'aria-label': 'Bag' }, svg(ICONS.bag))));
   }
-  function setView(v) {
+  const DESK = new Set(['onboard', 'card']);
+  function setView(v, opts = {}) {
     const was = document.body.dataset.view;
     document.body.dataset.view = v;
     if (v !== was) {
       if (v === 'store') { renderStore(); if (was !== 'shelf') sound.bell(); } if (v === 'library') renderLibrary();
+      if (v === 'onboard') renderOnboard(); if (v === 'card' && !opts.handoff) renderCard();
       setBackdrop(v === 'shelf' ? 'store' : v);
-      const sec = $('#view-' + v); if (sec) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+      // the two desk views share one sheet of paper: entering it from elsewhere steps through the door, moving between them does not
+      const sec = DESK.has(v) ? (DESK.has(was) ? null : $('#view-desk')) : $('#view-' + v);
+      if (sec) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
     }
-    document.querySelectorAll('.tabs [role=tab]').forEach((t, i) => t.setAttribute('aria-selected', String((i === 0 && v === 'library') || (i === 1 && v === 'store'))));
+    syncTabs(v);
     scrollTo({ top: 0 });
+  }
+  function syncTabs(v) {
+    const map = ['library', 'store', 'card'];
+    document.querySelectorAll('.tabs [role=tab]').forEach((t, i) => t.setAttribute('aria-selected', String(map[i] === v)));
   }
 
   // ---------- LIBRARY ----------
@@ -412,6 +429,162 @@
     caseEl.dataset.trim = (T.SHELF_STYLES[App.shelfStyle] || {}).trim || 'plain';
   }
   function frame(c) { c.append(h('div', { class: 'case-shadow' }), h('div', { class: 'frame l' }), h('div', { class: 'frame r' }), h('div', { class: 'frame top' }), h('div', { class: 'frame bottom' })); }
+
+  // ---------- THE DESK: home-library picker + library card, one sheet of paper ----------
+  /* Both are paper pages laid on the desk. They share one sheet so the picker's
+     confirmation and the issued card are one continuous moment: the sheet stays,
+     the card rises out of the confirmation and slides into its place. */
+  function deskView() {
+    return h('section', { id: 'view-desk', class: 'view' },
+      h('div', { class: 'paper' }, h('div', { class: 'pane pane-onboard', id: 'pane-onboard' }), h('div', { class: 'pane pane-card', id: 'pane-card' })));
+  }
+  const homeLib = () => LIBRARIES.find(l => l.id === store.get('lib', null)) || null;
+  const fmtDate = ts => new Date(ts).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmtMonth = ts => new Date(ts).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const paneHead = (eyebrow, title, lede) => h('div', { class: 'pane-head' }, h('div', { class: 'eyebrow' }, eyebrow), html('h1', title), lede ? h('p', {}, lede) : null);
+  const EASE = 'cubic-bezier(.45, 0, .2, 1)';
+  /* pos() relative to the paper so FLIP deltas survive scrolling */
+  const rectOf = el => el.getBoundingClientRect();
+
+  function renderOnboard() {
+    const pane = $('#pane-onboard'); pane.innerHTML = '';
+    const current = homeLib();
+    const O = { q: '', pick: null };
+    const head = paneHead('One-time setup', 'Find your <em>local</em> library', 'Pick your home library system and every Borrow button will point straight at it. We only make links — nothing here checks hours, holdings or availability.');
+    const input = h('input', { class: 'find', type: 'search', placeholder: 'ZIP code or library name', 'aria-label': 'ZIP code or library name', autocomplete: 'off', spellcheck: 'false', oninput: e => { O.q = e.target.value; buildResults(); } });
+    const findWrap = h('div', { class: 'find-wrap' }, svg(ICONS.search), input);
+    const results = h('div', { class: 'results', role: 'listbox', 'aria-label': 'Library systems' });
+    const confirm = h('div', { class: 'confirm', hidden: '' });
+    const skip = h('div', { class: 'skip' },
+      h('button', { class: 'quiet-link', onclick: () => finish(null) }, 'Skip for now'),
+      h('span', { class: 'skip-hint' }, 'Borrow buttons will be hidden until you pick a library.'));
+    const row = (l, extra) => h('button', { class: 'lib-row', role: 'option', 'data-id': l.id, onclick: () => choose(l) },
+      h('span', { class: 'lr-name' }, l.label, l.id === (current && current.id) ? h('span', { class: 'lr-tag' }, 'current') : null),
+      h('span', { class: 'lr-place' }, l.place),
+      h('span', { class: 'lr-note' }, 'Connects to Libby'),
+      svg(ICONS.arrow));
+    function buildResults() {
+      results.innerHTML = '';
+      const q = O.q.trim(), list = findLibraries(q);
+      const label = !q ? 'Common systems' : list.length ? `${list.length} matching system${list.length === 1 ? '' : 's'}` : 'No match';
+      results.append(zoneHead(label, !q ? h('span', { class: 'zh-hint' }, 'or type a ZIP') : null));
+      if (!list.length) { results.append(h('p', { class: 'no-match' }, `Nothing matches “${q}”. Try the town, or the system’s name.`)); return; }
+      list.forEach((l, i) => { const r = row(l); r.style.setProperty('--i', String(i)); results.append(r); });
+    }
+    /* select: the chosen row slides up into the confirmation while the rest of the list fades away (FLIP, leaf easing) */
+    function choose(l) {
+      O.pick = l;
+      const from = rectOf(results.querySelector(`[data-id="${l.id}"]`));
+      buildConfirm(l);
+      findWrap.classList.add('gone'); results.classList.add('gone'); confirm.hidden = false;
+      const chosen = confirm.querySelector('.chosen');
+      const to = rectOf(chosen);
+      const dur = ms(700);
+      chosen.animate([{ transform: `translateY(${from.top - to.top}px)` }, { transform: 'none' }], { duration: dur, easing: EASE });
+      [...confirm.children].filter(c => c !== chosen).forEach(c => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .35 }, { opacity: 1, transform: 'none' }], { duration: dur, easing: 'ease-out' }));
+      const stamp = confirm.querySelector('.stamp');
+      stamp.animate([{ opacity: 0, transform: 'rotate(-9deg) scale(1.35)' }, { opacity: .9, transform: 'rotate(-9deg) scale(1)' }], { duration: ms(260), delay: ms(420), easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'both' });
+      setTimeout(() => sound.thump(), ms(430));
+      sound.page();
+      setTimeout(() => confirm.querySelector('.name-in').focus({ preventScroll: true }), dur);
+    }
+    function unchoose() {
+      O.pick = null; confirm.hidden = true; findWrap.classList.remove('gone'); results.classList.remove('gone');
+      results.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(400) }); input.focus();
+    }
+    function buildConfirm(l) {
+      confirm.innerHTML = '';
+      const card = store.get('card', null);
+      const name = h('input', { class: 'name-in', type: 'text', placeholder: 'Your name', 'aria-label': 'Name on the card', autocomplete: 'name', maxlength: '40', value: card ? card.name : '' });
+      name.addEventListener('keydown', e => { if (e.key === 'Enter') issue(); });
+      const issue = () => finish(l, name.value.trim());
+      confirm.append(
+        zoneHead('Your home library'),
+        h('div', { class: 'lib-row chosen' }, h('span', { class: 'lr-name' }, l.label), h('span', { class: 'lr-place' }, l.place), h('span', { class: 'lr-note' }, 'Connects to Libby'), stampEl('Home library', 'Set', Date.now())),
+        h('label', { class: 'field' }, h('span', { class: 'field-l' }, 'Name on the card'), name, h('span', { class: 'field-hint' }, 'optional · it’s a keepsake, not ID')),
+        h('div', { class: 'issue-row' }, h('button', { class: 'btn-brass', onclick: issue }, 'Issue my card', svg(ICONS.arrow)), h('button', { class: 'quiet-link', onclick: unchoose }, 'Not this one')));
+    }
+    /* finish: null = skipped. Issuing hands off to the card page as one motion. */
+    function finish(l, name) {
+      store.set('onboarded', true);
+      if (!l) { setView('library'); return; }
+      store.set('lib', l.id);
+      const prev = store.get('card', null);
+      store.set('card', { name: name || '', issued: prev && prev.lib === l.id ? prev.issued : Date.now(), lib: l.id });
+      handoffToCard(confirm.querySelector('.chosen'));
+    }
+    pane.append(head, skip, findWrap, results, confirm);
+    buildResults();
+    setTimeout(() => { if (document.body.dataset.view === 'onboard') input.focus({ preventScroll: true }); }, ms(900));
+  }
+
+  /* the issued card rises out of the confirmation and settles into its place on the card page;
+     the rest of the card page fades in behind the motion */
+  function handoffToCard(fromEl) {
+    const from = rectOf(fromEl);
+    renderCard();
+    setView('card', { handoff: true });
+    const pane = $('#pane-card'), card = pane.querySelector('.lcard');
+    const to = rectOf(card);
+    const dur = ms(1000);
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top - to.top;
+    card.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(.72)`, opacity: 0 },
+      { opacity: 1, offset: .3 },
+      { transform: 'none', opacity: 1 }], { duration: dur, easing: EASE });
+    [...pane.querySelectorAll('.pane-head, .card-side')].forEach(el => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 0, transform: 'translateY(10px)', offset: .35 }, { opacity: 1, transform: 'none' }], { duration: dur, easing: 'ease-out' }));
+    sound.page();
+    setTimeout(() => sound.thump(), dur * .85);
+  }
+
+  let uid = 0;
+  function stampEl(ring, word, ts) {
+    const id = 'sp' + (++uid);
+    return svg(`<svg class="stamp" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="${id}" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" stroke-width="1"/><text font-size="8.6" letter-spacing="1.9" font-weight="700"><textPath href="#${id}">${ring.toUpperCase()} · NIGHT STUDY · </textPath></text><text x="50" y="48" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="1.5">${word.toUpperCase()}</text><text x="50" y="59" text-anchor="middle" font-size="5.8" letter-spacing=".8" class="mono">${fmtDate(ts).toUpperCase()}</text></svg>`);
+  }
+  /* the card: front = keepsake, back = checkout slip. Turns on the left hinge like the cover. */
+  function cardEl(card, lib) {
+    const front = h('div', { class: 'lc lc-front' },
+      h('div', { class: 'lc-spine' }),
+      h('div', { class: 'lc-top' }, h('span', { class: 'lc-mark' }, App.cfg.name), h('span', { class: 'lc-tag' }, App.cfg.tag)),
+      h('div', { class: 'lc-mid' }, h('div', { class: 'lc-l' }, 'Member'), h('div', { class: 'lc-name' }, card.name || 'Reader after hours'), h('div', { class: 'lc-l' }, 'Home library'), h('div', { class: 'lc-lib' }, lib.label)),
+      h('div', { class: 'lc-bot' }, h('span', { class: 'lc-since' }, 'Member since ', fmtMonth(card.issued)), stampEl('Home library', 'Issued', card.issued)));
+    const slip = h('div', { class: 'slip' }, h('div', { class: 'slip-h' }, h('span', {}, 'Date due'), h('span', {}, 'Ex libris')),
+      ...Array.from({ length: 5 }, (_, i) => h('div', { class: 'slip-r' }, i === 0 ? h('span', { class: 'slip-stamp' }, fmtDate(card.issued)) : null)));
+    const back = h('div', { class: 'lc lc-back' }, slip, h('p', { class: 'lc-note' }, `A keepsake from ${App.cfg.name}, not a library card. It opens links to ${lib.label}’s catalogue — it won’t work at the desk.`));
+    const el = h('div', { class: 'lcard', role: 'button', tabindex: '0', 'aria-label': 'Your library card. Activate to turn it over.' }, front, back);
+    const turn = () => { el.classList.toggle('turned'); sound.page(); };
+    el.addEventListener('click', turn);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turn(); } });
+    return el;
+  }
+  function renderCard() {
+    const pane = $('#pane-card'); pane.innerHTML = '';
+    const lib = homeLib(), card = store.get('card', null);
+    const link = (label, title, sub, href) => h('a', { class: 'pk', href, target: '_blank', rel: 'noopener' }, h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub));
+    const route = (label, title, sub) => { const a = h('a', { class: 'pk', href: '#' }, h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub)); a.addEventListener('click', e => { e.preventDefault(); setView('onboard'); }); return a; };
+    if (lib) {
+      const c = card && card.lib === lib.id ? card : { name: card ? card.name : '', issued: Date.now(), lib: lib.id };
+      const el = cardEl(c, lib);
+      const libby = link('Checkout card', 'Open in Libby', lib.label + ' on Libby', LINKS.libby(lib)); libby.classList.add('em');
+      pane.append(
+        paneHead('Your card', 'Issued <em>after hours</em>', 'Keep it in the back pocket. It points every Borrow button at your library — it doesn’t replace the card in your wallet.'),
+        h('div', { class: 'card-grid' },
+          h('div', { class: 'card-well' }, el, h('button', { class: 'quiet-link turn-link', onclick: () => el.click() }, 'Turn it over')),
+          h('div', { class: 'card-side' },
+            h('section', { class: 'zone' }, zoneHead('Home library'), h('div', { class: 'lib-row static' }, h('span', { class: 'lr-name' }, lib.label), h('span', { class: 'lr-place' }, lib.place), h('span', { class: 'lr-note' }, 'Connects to Libby'))),
+            h('section', { class: 'zone' }, zoneHead('In the back pocket'), h('div', { class: 'pocket list' }, libby, link('Catalogue', 'Search WorldCat', 'find it on a shelf near you', LINKS.worldcat(lib)), route('Ex libris', 'Change my library', 'back to the picker'))))));
+    } else {
+      const ghost = h('button', { class: 'lcard ghost', onclick: () => setView('onboard') }, h('span', { class: 'ghost-l' }, 'Add your library'), h('span', { class: 'ghost-t' }, 'to get your card'), h('span', { class: 'btn-brass' }, 'Find my library', svg(ICONS.arrow)));
+      pane.append(
+        paneHead('Your card', 'Nothing <em>issued</em> yet', 'Pick a home library and we’ll print you one. Until then, Borrow buttons stay hidden.'),
+        h('div', { class: 'card-grid' },
+          h('div', { class: 'card-well' }, ghost),
+          h('div', { class: 'card-side' },
+            h('section', { class: 'zone' }, zoneHead('Home library'), h('p', { class: 'side-empty' }, 'None yet. It takes one search — a ZIP code or a name.')),
+            h('section', { class: 'zone' }, zoneHead('In the back pocket'), h('div', { class: 'pocket list' }, (() => { const r = route('Checkout card', 'Find my library', 'ZIP code or library name'); r.classList.add('em'); return r; })())))));
+    }
+  }
 
   // ---------- FULLSCREEN SCENE ----------
   function sceneView() {
@@ -558,5 +731,5 @@
     }, ms(1200));
   }
 
-  window.Engine = { mount, setView, applyWood, openBook, closeBook };
+  window.Engine = { mount, setView, applyWood, openBook, closeBook, renderOnboard, renderCard };
 })();
