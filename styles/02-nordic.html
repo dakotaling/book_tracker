@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ljus Reading Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=Karla:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="../shared/engine.css">
+<style>
+  :root {
+    --bg: #f6f4ef; --bg-2: #ebe8e0; --ink: #23262a; --ink-2: #4b5157; --muted: #80868c;
+    --line: rgba(35, 38, 42, .12); --accent: #3f5c73; --accent-ink: #f6f4ef; --paper: #f7f4ec; --paper-ink: #2b2e31;
+    --wall: #e8e3d8; --wall-2: #cfc7b8; --star: #6c7c5b;
+    --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --font-body: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --font-ui: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --radius: 8px; --nav-h: 72px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1d1f22; --bg-2: #282b2f; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #8b8f93; --line: rgba(236, 234, 228, .12); --accent: #9db7cc; --accent-ink: #1d1f22; --star: #9fb388; } }
+  :root[data-theme="dark"] { --bg: #1d1f22; --bg-2: #282b2f; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #8b8f93; --line: rgba(236, 234, 228, .12); --accent: #9db7cc; --accent-ink: #1d1f22; --star: #9fb388; }
+
+  .nav { border-bottom: 0; }
+  .brand { font-weight: 500; font-variation-settings: "opsz" 144; }
+  .brand small { color: var(--accent); }
+  .page-head { padding-top: 24px; align-items: start; }
+  .page-head h1 { font-weight: 300; font-variation-settings: "opsz" 144; font-size: clamp(36px, 4.6vw, 56px); letter-spacing: -.02em; }
+  .page-head p { font-size: 16px; }
+  @media (min-width: 981px) { .library { grid-template-columns: 220px 1fr; } .library .bookcase { order: 2; } .library .filters { order: 1; } }
+  .filter-list button { font-size: 15px; font-family: var(--font-ui); border-radius: 999px; padding: 8px 14px; }
+  .filter-list button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .filter-list button[aria-pressed="true"] span { color: inherit; opacity: .7; }
+  .case { border-radius: 10px; }
+  .chips button { border-radius: 8px; }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .scene-head h1 { font-weight: 300; font-variation-settings: "opsz" 144; color: #2a2a28; text-shadow: none; }
+  .scene-head p, .scene-head .sub { color: #6b6a62; }
+  .scene-head .sub::before, .scene-head .sub::after { background: rgba(60,60,50,.3); }
+  .scene-bg::after { background: linear-gradient(90deg, rgba(60,50,40,.35), rgba(60,50,40,0) 22%, rgba(60,50,40,0) 78%, rgba(60,50,40,.35)); }
+  .scene-exit { color: #2a2a28; background: rgba(255,255,255,.55); border-color: rgba(0,0,0,.1); }
+  .scene-hint { color: rgba(40,40,35,.5); }
+  .stage-panel h2 { font-weight: 300; font-variation-settings: "opsz" 144; }
+  .btn { border-radius: 10px; }
+  .btn.primary { background: var(--accent); }
+  .pg h3 { font-weight: 400; }
+</style>
+</head>
+<body>
+<script src="../shared/textures.js"></script>
+<script src="../shared/data.js"></script>
+<script src="../shared/engine.js"></script>
+<script>
+  Engine.mount({
+    name: 'Ljus', tag: 'reading room', imprint: 'Ljus · Clothbound', defaultShelf: 'oak',
+    libraryEyebrow: 'Home', libraryTitle: 'Your books, in daylight', libraryLede: 'Spines out, sorted by shelf. Hover to pull one forward; open a shelf full-screen to see it on the desk.',
+    storeEyebrow: 'Shop', storeTitle: 'On the tables this week', storeLede: 'Covers out, with the price on the card — the way a good shop lays out its front room.',
+    tableLabels: ['This week', 'Slow reads', 'Small presses', 'Translated', 'Paperback originals'],
+    searchPlaceholder: 'Search the shop',
+    sceneTitle: g => `${g}, <em>in daylight</em>`,
+  });
+</script>
+</body>
+</html>

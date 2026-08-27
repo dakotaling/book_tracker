@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atheneum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Spectral:ital,wght@0,400;0,500;1,400&family=Karla:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/engine.css">
+<style>
+  :root {
+    --bg: #f2ebdd; --bg-2: #e6dbc7; --ink: #2a2119; --ink-2: #4e4235; --muted: #8b7c6a;
+    --line: rgba(64, 44, 22, .16); --accent: #7a2e26; --accent-ink: #f8efe2; --paper: #f5eedc; --paper-ink: #2b2219;
+    --wall: #dbc9ad; --wall-2: #b99f7c; --star: #a8863a;
+    --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --font-body: "Spectral", Georgia, serif;
+    --font-ui: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --radius: 3px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1b1512; --bg-2: #27201a; --ink: #efe5d3; --ink-2: #cdbfa9; --muted: #96897a; --line: rgba(240, 225, 200, .14); --accent: #c98a6b; --accent-ink: #1b1512; --star: #cfae5a; } }
+  :root[data-theme="dark"] { --bg: #1b1512; --bg-2: #27201a; --ink: #efe5d3; --ink-2: #cdbfa9; --muted: #96897a; --line: rgba(240, 225, 200, .14); --accent: #c98a6b; --accent-ink: #1b1512; --star: #cfae5a; }
+
+  .brand { font-weight: 500; font-size: 26px; }
+  .brand small { font-family: var(--font-display); font-style: italic; text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--muted); }
+  .page-head h1 { font-weight: 500; font-size: clamp(40px, 5.6vw, 68px); }
+  .page-head h1 em { font-style: italic; font-weight: 400; }
+  .page-head p { font-style: italic; }
+  .eyebrow { letter-spacing: .22em; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .filter-list button { font-size: 18px; }
+  .scene-head h1 { font-weight: 500; }
+  .stage-panel h2 { font-weight: 500; }
+  .btn.primary { background: var(--accent); }
+  /* ornament under the page head */
+  .page-head { border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+</style>
+</head>
+<body>
+<script src="../shared/textures.js"></script>
+<script src="../shared/data.js"></script>
+<script src="../shared/engine.js"></script>
+<script>
+  Engine.mount({
+    name: 'Atheneum', tag: 'a private library', imprint: 'Atheneum · Hardcover collection', defaultShelf: 'walnut',
+    libraryEyebrow: 'Your collection', libraryTitle: 'The reading room', libraryLede: 'Twenty-four volumes on four shelves. Pull one to open it; expand a shelf to sit with it at the desk.',
+    storeEyebrow: 'The front tables', storeTitle: 'What’s new at the shop', storeLede: 'Browse the tables the way you would in the store: covers out, prices on the card.',
+    tableLabels: ['Staff picks', 'New this month', 'Bestsellers', 'Worth a second look', 'Back in stock'],
+    sceneTitle: g => `The <em>${g}</em> Hour`,
+  });
+</script>
+</body>
+</html>

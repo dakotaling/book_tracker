@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Manrope:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../shared/engine.css">
+<style>
+  :root {
+    --bg: #fafaf7; --bg-2: #efeeea; --ink: #121212; --ink-2: #3c3c3a; --muted: #7d7d78;
+    --line: rgba(18, 18, 18, .12); --accent: #121212; --accent-ink: #fafaf7; --paper: #f7f5ef; --paper-ink: #171717;
+    --wall: #ebe9e3; --wall-2: #d6d3cb; --star: #121212;
+    --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+    --font-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+    --font-ui: "Manrope", "Helvetica Neue", Arial, sans-serif;
+    --radius: 0px; --nav-h: 60px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141414; --bg-2: #202020; --ink: #f2f1ec; --ink-2: #c8c7c1; --muted: #8a8a85; --line: rgba(242, 241, 236, .14); --accent: #f2f1ec; --accent-ink: #141414; --star: #f2f1ec; } }
+  :root[data-theme="dark"] { --bg: #141414; --bg-2: #202020; --ink: #f2f1ec; --ink-2: #c8c7c1; --muted: #8a8a85; --line: rgba(242, 241, 236, .14); --accent: #f2f1ec; --accent-ink: #141414; --star: #f2f1ec; }
+
+  .nav { backdrop-filter: none; background: var(--bg); }
+  .brand { font-size: 22px; letter-spacing: .02em; text-transform: uppercase; font-weight: 500; }
+  .brand small { font-size: 10px; }
+  .tabs button { border-radius: 0; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; padding: 8px 12px; border-bottom: 1px solid transparent; }
+  .tabs button[aria-selected="true"] { background: none; color: var(--ink); border-bottom-color: var(--ink); }
+  .search { border-radius: 0; }
+  .icon-btn { border-radius: 0; }
+  .page-head { display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding-top: clamp(40px, 7vw, 96px); padding-bottom: 28px; border-bottom: 1px solid var(--ink); margin-bottom: 40px; }
+  .page-head h1 { font-size: clamp(56px, 9vw, 128px); line-height: .9; letter-spacing: -.02em; font-weight: 400; }
+  .page-head h1 em { font-style: italic; }
+  .page-head p { max-width: 36ch; justify-self: end; font-size: 14px; line-height: 1.6; }
+  .page-head .stat-row { justify-self: end; }
+  .eyebrow { letter-spacing: .24em; }
+  @media (min-width: 981px) { .library { grid-template-columns: 1fr 200px; } }
+  .filter-list button { font-family: var(--font-ui); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; padding: 8px 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+  .filter-list button[aria-pressed="true"] { background: none; border-bottom-color: var(--ink); }
+  .swatch { border-radius: 0; }
+  .swatch i { border-radius: 0; }
+  .case { border-radius: 0; }
+  .chips button { border-radius: 0; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+  .shelf-label .tag { border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none; }
+  .display .shelf-label .tag { font-family: var(--font-ui); font-size: 11px; text-transform: uppercase; letter-spacing: .14em; transform: none; background: var(--bg); color: var(--ink); border: 1px solid var(--ink); }
+  .card .ct { font-family: var(--font-display); font-size: 17px; }
+  .close-x { border-radius: 0; }
+  .btn { border-radius: 0; }
+  .stage-panel h2 { font-size: clamp(34px, 3.4vw, 52px); line-height: .95; }
+  .stage-panel .price { font-size: 32px; }
+  .scene-head h1 { color: #161616; text-shadow: none; font-size: clamp(48px, 8vw, 110px); line-height: .9; }
+  .scene-head p, .scene-head .sub { color: #5c5c58; }
+  .scene-head .sub::before, .scene-head .sub::after { background: rgba(22,22,22,.3); }
+  .scene-bg::after { background: linear-gradient(90deg, rgba(40,40,36,.3), rgba(40,40,36,0) 20%, rgba(40,40,36,0) 80%, rgba(40,40,36,.3)); }
+  .scene-exit { color: #161616; background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.15); border-radius: 0; }
+  .scene-hint { color: rgba(22,22,22,.5); }
+</style>
+</head>
+<body>
+<script src="../shared/textures.js"></script>
+<script src="../shared/data.js"></script>
+<script src="../shared/engine.js"></script>
+<script>
+  Engine.mount({
+    name: 'Folio', tag: 'gallery edition', imprint: 'Folio · Edition', defaultShelf: 'painted',
+    libraryEyebrow: 'Collection', libraryTitle: 'Shelf <em>index</em>', libraryLede: 'Every volume you own, spine out on the wall. Pull one forward to open it; expand a shelf to view it on the table.',
+    storeEyebrow: 'Acquisitions', storeTitle: 'New <em>titles</em>', storeLede: 'Face-out on painted display shelves. Lift a book to read its flap and choose where to get it.',
+    tableLabels: ['Selected', 'Recent', 'Editions', 'Essays', 'Fiction'],
+    sceneTitle: g => `${g} <em>index</em>`,
+  });
+</script>
+</body>
+</html>

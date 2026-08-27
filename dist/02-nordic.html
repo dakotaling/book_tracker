@@ -1,0 +1,1519 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ljus Reading Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=Karla:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ============================================================
+   Shared engine styles. Style pages override the tokens in :root.
+   ============================================================ */
+:root {
+  --bg: #f3ede2; --bg-2: #ebe3d4; --ink: #241c14; --ink-2: #4c4036; --muted: #8a7d6e;
+  --line: rgba(60, 40, 20, .14); --accent: #8a4a2b; --accent-ink: #fff; --paper: #f4ecd9; --paper-ink: #2a2118;
+  --font-display: Georgia, serif; --font-body: Georgia, serif; --font-ui: system-ui, sans-serif; --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --accent-2: var(--accent); --paper-accent: #4f5a33;
+  --radius: 4px; --nav-h: 64px;
+  --wall: #d9cbb6; --wall-2: #c9b89f;
+  --dur: 1; /* motion multiplier */
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur: .25; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { --px: 0; --py: 0; --dust-color: 255,220,160; background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hidden { display: none !important; }
+
+/* ---------- Nav ---------- */
+.nav { position: sticky; top: 0; z-index: 20; height: var(--nav-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 clamp(16px, 3vw, 40px); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.brand { font-family: var(--font-display); font-size: 24px; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: baseline; gap: 10px; }
+.brand small { font-family: var(--font-ui); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.tabs { display: flex; gap: 4px; font-family: var(--font-ui); font-size: 14px; }
+.tabs button { padding: 8px 14px; border-radius: 999px; color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.nav-right { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--bg-2) 60%, transparent); font-family: var(--font-ui); width: min(320px, 34vw); }
+.search input { border: 0; background: none; font: inherit; color: inherit; width: 100%; outline: none; }
+.search input::placeholder { color: var(--muted); }
+.icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: var(--ink-2); }
+.icon-btn:hover { background: var(--bg-2); }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.view { display: none; }
+body[data-view="library"] #view-library, body[data-view="store"] #view-store, body[data-view="shelf"] #view-shelf { display: block; }
+
+/* ---------- Page chrome ---------- */
+.page-head { padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 48px) 16px; display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.page-head h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 5vw, 58px); line-height: 1; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.page-head p { margin: 8px 0 0; color: var(--muted); font-size: 15px; max-width: 52ch; }
+.eyebrow { font-family: var(--font-ui); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+/* ============================================================
+   THE BOOK — a real box. --w --h --d are px; yaw is applied by the
+   parent so the same element works spine-out and cover-out.
+   ============================================================ */
+.book { position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d; --cover: #333; --ink-c: #e8dcc0; --spine-shade: rgba(0,0,0,.28); }
+.book > * { position: absolute; transform-style: preserve-3d; }
+/* covers & pages */
+.book .cover { left: 0; top: 0; width: var(--w); height: var(--h); transform-origin: 0 50%; transform: translateZ(var(--d)) rotateY(var(--open, 0deg)); transition: transform calc(.62s * var(--dur)) cubic-bezier(.4, 0, .2, 1); }
+.book .cover > div { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 1px 3px 3px 1px; }
+.book .cover-out { background-color: var(--cover); background-image: var(--cloth), linear-gradient(105deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,.06) 70%, rgba(0,0,0,.18) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 1px 0 0 rgba(0,0,0,.25); }
+.book .cover-out::before { /* hinge groove next to the spine */ content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 4px; background: linear-gradient(90deg, rgba(0,0,0,.22), rgba(0,0,0,0) 40%, rgba(255,255,255,.14) 70%, rgba(0,0,0,.12)); }
+.book .cover-in { transform: rotateY(180deg); background: var(--paper); color: var(--paper-ink); box-shadow: inset 0 0 0 1px rgba(0,0,0,.05), inset -14px 0 24px -16px rgba(0,0,0,.28); }
+.book .back { left: 0; top: 0; width: var(--w); height: var(--h); background-color: var(--cover); background-image: var(--cloth); transform: rotateY(180deg); backface-visibility: hidden; border-radius: 3px 1px 1px 3px; }
+.book .spine { left: 0; top: 0; width: var(--d); height: var(--h); transform-origin: 0 50%; transform: rotateY(-90deg); background-color: var(--cover); background-image: var(--cloth), linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(255,255,255,.16) 22%, rgba(255,255,255,.06) 50%, rgba(0,0,0,.18) 80%, rgba(0,0,0,.4) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); display: grid; grid-template-rows: 1fr auto auto; align-items: center; justify-items: center; overflow: hidden; }
+.book .spine .st { writing-mode: vertical-rl; font-family: var(--font-display); font-size: calc(var(--d) * .42); letter-spacing: .06em; text-transform: uppercase; line-height: 1; color: var(--ink-c); max-height: calc(var(--h) * .68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; padding-top: 12px; }
+.book .spine .sa { writing-mode: vertical-rl; font-family: var(--font-ui); font-size: calc(var(--d) * .26); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-c); opacity: .8; max-height: calc(var(--h) * .2); overflow: hidden; white-space: nowrap; }
+.book .spine .sm { width: calc(var(--d) * .3); height: calc(var(--d) * .3); border: 1px solid var(--ink-c); border-radius: 50%; opacity: .7; margin: 8px 0 10px; }
+.book .pages { left: 2px; top: 3px; width: calc(var(--w) - 5px); height: calc(var(--h) - 6px); transform: translateZ(2px); }
+.book .pages > div { position: absolute; }
+.book .pg-top { left: 0; top: 0; width: 100%; height: calc(var(--d) - 4px); transform-origin: 50% 0; transform: rotateX(90deg); background: #efe6d3 var(--edge-h); background-size: auto 100%; }
+.book .pg-bottom { left: 0; bottom: 0; width: 100%; height: calc(var(--d) - 4px); transform-origin: 50% 100%; transform: rotateX(-90deg); background: #e3d9c4; }
+.book .pg-fore { top: 0; right: 0; width: calc(var(--d) - 4px); height: 100%; transform-origin: 100% 50%; transform: rotateY(90deg); background: #efe6d3 var(--edge-v); background-size: 100% auto; box-shadow: inset 0 0 12px rgba(120,90,50,.25); }
+/* first leaf: front = actions page, back = reviews (left); under = reviews (right) */
+.book .leaf { left: 0; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; transform-origin: 0 50%; transform: translateZ(calc(var(--d) - 4px)) rotateY(var(--flip, 0deg)); transition: transform calc(.7s * var(--dur)) cubic-bezier(.45, 0, .2, 1); }
+.book .leaf > div { position: absolute; inset: 0; backface-visibility: hidden; background: var(--paper); color: var(--paper-ink); }
+.book .leaf-back { transform: rotateY(180deg); box-shadow: inset -12px 0 20px -14px rgba(0,0,0,.25); }
+.book .leaf-front { box-shadow: inset 12px 0 20px -14px rgba(0,0,0,.3); }
+.book .under { left: 0; top: 0; width: 100%; height: 100%; transform: translateZ(calc(var(--d) - 5px)); background: var(--paper); color: var(--paper-ink); box-shadow: inset 12px 0 20px -14px rgba(0,0,0,.3); }
+/* page contents are hidden until the stage scales the book up */
+.book .pg-content { display: none; }
+.stage .book .pg-content { display: block; }
+
+/* cover artwork */
+.cover-out .art { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 9% 10% 9% 14%; color: var(--ink-c); font-family: var(--font-display); }
+.cover-out .art .t { font-size: calc(var(--w) * .105); line-height: 1.1; font-weight: 500; text-wrap: balance; letter-spacing: .01em; }
+.cover-out .art .a { font-family: var(--font-ui); font-size: calc(var(--w) * .05); letter-spacing: .16em; text-transform: uppercase; margin-top: 6%; opacity: .9; }
+.cover-out .art .p { position: absolute; top: 7%; left: 0; right: 0; font-family: var(--font-ui); font-size: calc(var(--w) * .038); letter-spacing: .22em; text-transform: uppercase; opacity: .65; padding-left: 8%; }
+.cover-out .art .q { position: absolute; bottom: 7%; left: 0; right: 0; font-family: var(--font-ui); font-size: calc(var(--w) * .045); letter-spacing: .12em; text-transform: uppercase; opacity: .8; padding-left: 8%; }
+.book[data-ink="gold"] { --ink-c: #d8b866; }
+.book[data-ink="gold"] .art .t, .book[data-ink="gold"] .spine .st { background: linear-gradient(180deg, #f1dc9a, #c9a24a 45%, #f3e2a8 60%, #b8933f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.book[data-ink="cream"] { --ink-c: #efe6d0; }
+.book[data-ink="black"] { --ink-c: #1a1612; }
+.book[data-design="band"] .cover-out .art::before { content: ""; position: absolute; left: 0; right: 0; top: 36%; height: 30%; background: color-mix(in srgb, var(--ink-c) 92%, transparent); opacity: .16; }
+.book[data-design="frame"] .cover-out .art::before { content: ""; position: absolute; inset: 6% 6% 6% 10%; border: 1px solid var(--ink-c); outline: 1px solid var(--ink-c); outline-offset: 3px; opacity: .55; }
+.book[data-design="stripe"] .cover-out .art::before { content: ""; position: absolute; left: 12%; top: 0; bottom: 0; width: 4%; background: var(--ink-c); opacity: .6; }
+.book[data-design="stripe"] .cover-out .art { padding-left: 24%; }
+
+/* ============================================================
+   LIBRARY — 3D bookcase, spine-out
+   ============================================================ */
+.library { display: grid; padding-top: 28px; grid-template-columns: minmax(0, 1fr) 260px; gap: clamp(20px, 4vw, 56px); padding: 0 clamp(16px, 4vw, 48px) 80px; align-items: start; }
+.bookcase { perspective: 1600px; perspective-origin: 50% 22%; max-width: 940px; }
+.case { --depth: 190px; --side: 18px; position: relative; transform-style: preserve-3d; padding: 0 var(--side); border-radius: 2px; }
+/* the frame is drawn as separate strips so the case has no background plane of its own to occlude the shelves */
+.frame { position: absolute; background: var(--wood); background-size: 300px 300px; z-index: 2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.frame.l { left: 0; top: 0; bottom: 0; width: var(--side); box-shadow: inset -3px 0 6px -3px rgba(0,0,0,.5), inset 1px 0 0 rgba(255,255,255,.12); }
+.frame.r { right: 0; top: 0; bottom: 0; width: var(--side); box-shadow: inset 3px 0 6px -3px rgba(0,0,0,.5), inset -1px 0 0 rgba(255,255,255,.08); }
+.frame.top { left: 0; right: 0; top: 0; height: var(--side); box-shadow: inset 0 -3px 6px -3px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14); }
+.frame.bottom { left: 0; right: 0; bottom: 0; height: calc(var(--side) + 6px); box-shadow: 0 30px 50px -18px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.1); }
+.case-shadow { position: absolute; inset: 0; box-shadow: 0 30px 60px -20px rgba(0,0,0,.45); pointer-events: none; transform: translateZ(-1px); }
+.case[data-trim="crown"]::before { content: ""; position: absolute; left: -10px; right: -10px; top: -22px; height: 26px; background: var(--wood); background-size: 300px 300px; box-shadow: 0 6px 10px -4px rgba(0,0,0,.5), inset 0 -4px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.14); border-radius: 3px 3px 0 0; }
+.case[data-trim="crown"]::after { content: ""; position: absolute; left: -10px; right: -10px; bottom: -18px; height: 22px; background: var(--wood); background-size: 300px 300px; box-shadow: 0 8px 14px -6px rgba(0,0,0,.5), inset 0 3px 0 rgba(255,255,255,.12); }
+.case[data-trim="builtin"] .frame { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.case[data-trim="builtin"] .case-shadow { box-shadow: 0 0 0 14px var(--wood-edge), 0 0 0 15px rgba(0,0,0,.08), 0 30px 60px -20px rgba(0,0,0,.35); }
+.case[data-trim="plank"] { border-radius: 0; }
+.shelf { position: relative; height: 290px; transform-style: preserve-3d; margin-bottom: 16px; }
+.case { padding-top: var(--side); padding-bottom: calc(var(--side) + 6px); }
+.shelf-back { position: absolute; inset: 0; transform: translateZ(calc(-1 * var(--depth))); background: var(--wood); background-size: 220px 220px; box-shadow: inset 0 -90px 80px -60px rgba(0,0,0,.55), inset 0 40px 60px -50px rgba(0,0,0,.35); filter: brightness(.86); }
+.shelf-top { position: absolute; left: 0; right: 0; top: 0; height: var(--depth); transform-origin: 50% 0; transform: rotateX(-90deg); background: var(--wood); background-size: 260px 260px; filter: brightness(.62); }
+.shelf-side { position: absolute; top: 0; bottom: 0; width: var(--depth); background: var(--wood); background-size: 240px 240px; filter: brightness(.9); }
+.shelf-side.l { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+.shelf-side.r { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+.shelf-board { position: absolute; left: 0; right: 0; bottom: 0; height: var(--depth); transform-origin: 50% 100%; transform: rotateX(90deg); background: var(--wood); background-size: 260px 260px; box-shadow: inset 0 -30px 40px -30px rgba(0,0,0,.45); }
+.shelf-board::after { /* ambient occlusion where books meet the board */ content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0) 40%); }
+.shelf-lip { position: absolute; left: 0; right: 0; bottom: -16px; height: 16px; background: var(--wood); background-size: 300px 300px; box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.28), 0 10px 16px -8px rgba(0,0,0,.5); z-index: 2; }
+.case[data-trim="plank"] .shelf-lip { height: 22px; bottom: -22px; }
+.case[data-trim="plank"] .shelf { margin-bottom: 22px; }
+.shelf-books { position: absolute; left: 10px; right: 10px; bottom: 0; height: 100%; display: flex; align-items: flex-end; gap: 1px; transform: translateZ(calc(-1 * var(--depth) + var(--shelf-front, 150px))); transform-style: preserve-3d; padding-bottom: 0; }
+.slot { position: relative; flex: 0 0 auto; width: var(--d); height: var(--h); transform-style: preserve-3d; }
+.slot .book { transform-origin: 0 50%; transform: rotateY(calc(90deg + var(--lean, 0deg))) translateX(var(--pull, 0px)); transition: transform calc(.45s * var(--dur)) cubic-bezier(.3, .9, .35, 1.1); cursor: pointer; }
+.slot:hover .book, .slot:focus-within .book { --pull: -26px !important; }
+.slot:hover { z-index: 3; }
+.slot::after { /* contact shadow on the board */ content: ""; position: absolute; left: -4px; right: -4px; bottom: 0; height: 120px; transform-origin: 50% 100%; transform: rotateX(90deg) translateY(-2px); background: radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.55), rgba(0,0,0,0) 65%); pointer-events: none; }
+.slot .book:focus { outline: none; }
+.shelf-label { position: absolute; left: 14px; bottom: -13px; z-index: 3; display: flex; align-items: center; gap: 10px; }
+.shelf-label .tag { font-family: var(--font-ui); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; padding: 3px 9px; background: linear-gradient(180deg, #e5cf8f, #b8963f); color: #2b2011; border-radius: 2px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(0,0,0,.5); }
+.case[data-trim="builtin"] .shelf-label .tag, .case[data-trim="plank"] .shelf-label .tag { background: #f6f0e3; color: #3a3129; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.shelf-label .full { font-family: var(--font-ui); font-size: 11px; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; opacity: 0; transition: opacity .2s; display: inline-flex; gap: 6px; align-items: center; }
+.shelf:hover .shelf-label .full, .shelf:focus-within .shelf-label .full { opacity: 1; }
+.shelf-empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.55); font-family: var(--font-ui); font-size: 13px; transform: translateZ(calc(-1 * var(--depth) + 40px)); }
+
+/* filters */
+.filters { position: sticky; top: calc(var(--nav-h) + 24px); display: grid; gap: 28px; }
+.filters h3 { margin: 0 0 10px; font-family: var(--font-ui); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.filter-list { display: grid; gap: 2px; }
+.filter-list button { text-align: left; padding: 9px 12px; border-radius: var(--radius); display: flex; justify-content: space-between; font-family: var(--font-body); font-size: 17px; color: var(--ink-2); }
+.filter-list button span { font-family: var(--font-ui); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.filter-list button[aria-pressed="true"] { background: var(--bg-2); color: var(--ink); }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.swatch { display: grid; gap: 6px; justify-items: center; padding: 6px 4px; border-radius: var(--radius); border: 1px solid transparent; font-family: var(--font-ui); font-size: 11px; color: var(--ink-2); }
+.swatch i { display: block; width: 100%; aspect-ratio: 1.3; border-radius: 3px; background-size: 120px 120px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.swatch[aria-pressed="true"] { border-color: var(--ink); }
+.stat-row { display: flex; gap: 14px; font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
+.stat-row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   STORE — display shelves, cover-out
+   ============================================================ */
+.store { padding: 12px clamp(16px, 4vw, 48px) 80px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 0 26px; font-family: var(--font-ui); font-size: 13px; }
+.chips button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.display { perspective: 1400px; perspective-origin: 50% 20%; }
+.display .case { --depth: 150px; --side: 16px; }
+.display .shelf { height: 330px; }
+.display .shelf-books { left: 14px; right: 14px; justify-content: space-around; gap: 12px; --shelf-front: 40px; }
+.display .slot { width: var(--w); height: var(--h); }
+.display .slot .book { transform: rotateX(-7deg) rotateY(var(--lean, 0deg)) translateY(var(--pull, 0px)); transform-origin: 50% 100%; }
+.display .slot:hover .book, .display .slot:focus-within .book { --pull: -10px; transform: rotateX(-2deg) rotateY(0deg) translateY(-10px) translateZ(10px); }
+.display .slot::after { height: 60px; left: -8px; right: -8px; }
+.display .slot .back { display: none; }
+.display .shelf-label .tag { background: #fffdf6; color: #2b2011; font-family: var(--font-display); text-transform: none; letter-spacing: 0; font-size: 14px; padding: 6px 12px; transform: rotate(-1.5deg); }
+.card-row { display: grid; gap: 12px; padding: 34px 14px 12px; }
+.card { font-family: var(--font-ui); display: grid; gap: 4px; min-width: 0; }
+.card .ct { font-family: var(--font-body); font-size: 15px; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.card .ca { font-size: 12px; color: var(--muted); }
+.card .cr { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .cp { font-size: 14px; color: var(--ink); font-weight: 500; }
+.stars { --v: 0; display: inline-flex; gap: 1px; }
+.stars svg { width: 14px; height: 14px; }
+.stars.lg svg { width: 22px; height: 22px; }
+.stars .s { fill: none; stroke: var(--star, #b5964a); stroke-width: 1.2; }
+.stars .f { fill: var(--star, #b5964a); }
+.store-empty { padding: 60px; text-align: center; color: var(--muted); }
+.staff-note { position: absolute; right: 14px; bottom: 8px; z-index: 3; transform: translateZ(calc(-1 * var(--depth) + 60px)) rotate(2deg); background: #fff8e1; color: #4a3f2e; font-family: var(--font-display); font-style: italic; font-size: 13px; padding: 10px 14px; width: 150px; box-shadow: 0 6px 12px -6px rgba(0,0,0,.5); line-height: 1.35; }
+
+/* ============================================================
+   FULLSCREEN SHELF — the desk scene from the reference
+   ============================================================ */
+#view-shelf { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #2a1c12; }
+.scene { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 40%; }
+.scene-bg { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 0%, var(--wall) 0%, var(--wall-2) 55%, #3b2a1c 130%); }
+.scene-bg::before { /* window light */ content: ""; position: absolute; left: 12%; top: 6%; width: 22%; height: 60%; background: linear-gradient(180deg, rgba(255,246,220,.55), rgba(255,240,200,.08)); filter: blur(30px); }
+.scene-bg::after { /* side shelves vignette */ content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,10,4,.75), rgba(20,10,4,0) 22%, rgba(20,10,4,0) 78%, rgba(20,10,4,.75)), linear-gradient(180deg, rgba(20,10,4,.15), rgba(20,10,4,0) 30%); }
+.desk { position: absolute; left: -10%; right: -10%; bottom: 0; height: 36vh; transform-origin: 50% 100%; transform: rotateX(62deg) translateZ(-40px); background: var(--wood); background-size: 520px 520px; box-shadow: inset 0 0 120px rgba(0,0,0,.5); }
+.desk-front { position: absolute; left: 0; right: 0; bottom: 0; height: 7vh; background: var(--wood); background-size: 400px 400px; filter: brightness(.6); box-shadow: inset 0 3px 0 rgba(255,255,255,.12); }
+.scene-head { position: absolute; top: 12vh; left: 0; right: 0; text-align: center; transition: opacity .4s, transform .4s; pointer-events: none; }
+.scene-head h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 6vw, 76px); margin: 0; color: #f3e9d8; letter-spacing: -.01em; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+.scene-head h1 em { font-style: italic; }
+.scene-head p { margin: 10px 0 0; color: #cdbfa8; font-style: italic; font-size: 15px; }
+.scene-head .sub { margin-top: 18px; display: inline-flex; gap: 12px; align-items: center; font-family: var(--font-ui); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #d9c9ad; }
+.scene-head .sub::before, .scene-head .sub::after { content: ""; width: 60px; height: 1px; background: rgba(230,215,185,.45); }
+.row { position: absolute; left: 50%; bottom: 22vh; transform: translateX(-50%) translateZ(-120px); display: flex; align-items: flex-end; gap: 6px; transform-style: preserve-3d; }
+.row .slot { --gap: 0px; width: calc(var(--d) + var(--extra, 0px)); height: var(--h); transition: width calc(.5s * var(--dur)) cubic-bezier(.4, 0, .2, 1); }
+.row .slot .book { transform: rotateY(calc(var(--yaw, 90deg) + var(--lean, 0deg))) translateX(var(--pull, 0px)); transition: transform calc(.5s * var(--dur)) cubic-bezier(.4, 0, .2, 1); }
+.row .slot:hover .book { --pull: 0px; }
+.row .slot.featured { --extra: calc(var(--w) - var(--d) + 10px); }
+.row .slot.featured .book { --yaw: -6deg; --lean: 0deg; }
+.row.covers { gap: 22px; }
+.row.covers .slot.featured .book { --yaw: 0deg; transform: rotateY(var(--lean, 0deg)) translateY(var(--pull, 0px)); transform-origin: 50% 100%; }
+.row.covers .slot:hover .book { --pull: -12px; }
+.row .slot::after { height: 140px; }
+.scene-exit { position: absolute; top: 20px; right: 20px; z-index: 5; font-family: var(--font-ui); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.12); color: #f3e9d8; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); }
+.scene-exit:hover { background: rgba(255,255,255,.22); }
+.scene-hint { position: absolute; bottom: 5vh; left: 0; right: 0; text-align: center; font-family: var(--font-ui); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(243,233,216,.5); }
+body.is-open #view-shelf .scene-head { opacity: 0; transform: translateY(-20px); }
+
+/* ============================================================
+   STAGE — opening a book (FLIP overlay)
+   ============================================================ */
+.ghosting .slot:not(.is-origin) { opacity: .12; }
+.ghosting .slot { transition: opacity calc(.45s * var(--dur)); }
+.ghosting:has(.slot.baked) { opacity: .12; transition: opacity calc(.45s * var(--dur)); }
+.ghosting:has(.slot.baked) .slot { opacity: 1; transition: none; }
+.ghosting .shelf-label, .ghosting .card-row, .ghosting .staff-note { opacity: .1; transition: opacity calc(.4s * var(--dur)); }
+.slot.is-origin .book, .slot.is-origin .spine-img { visibility: hidden; }
+body.is-open .page-head, body.is-open .filters, body.is-open .chips, body.is-open .nav { opacity: .1; transition: opacity calc(.4s * var(--dur)); }
+
+.stage { position: fixed; inset: 0; z-index: 40; perspective: 1500px; perspective-origin: 50% 45%; }
+.stage[hidden] { display: none; }
+.stage-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); opacity: 0; transition: opacity calc(.45s * var(--dur)); }
+.stage.lift .stage-scrim, .stage.open .stage-scrim { opacity: 1; }
+#view-shelf ~ .stage .stage-scrim, body[data-view="shelf"] .stage-scrim { background: rgba(20,12,6,.35); }
+.stage-book { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform-style: preserve-3d; transition: transform calc(.55s * var(--dur)) cubic-bezier(.35, 0, .2, 1), left 0s, top 0s; will-change: transform; }
+.stage-book .book { --open: 0deg; --flip: 0deg; }
+.stage-book .book .cover-out { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 1px 0 0 rgba(0,0,0,.25), 30px 40px 60px -20px rgba(0,0,0,.5); }
+.stage.open .stage-book .book { --open: -158deg; }
+.stage.flipped .stage-book .book { --flip: -150deg; }
+.stage-esc { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-family: var(--font-ui); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); opacity: 0; transition: opacity calc(.35s * var(--dur)); pointer-events: none; }
+.stage.open .stage-esc { opacity: 1; transition-delay: calc(.5s * var(--dur)); }
+.stage-panel { position: absolute; left: var(--panel-left, auto); right: clamp(24px, 6vw, 90px); top: 50%; width: var(--panel-w, min(380px, 34vw)); transform: translateY(-46%); opacity: 0; transition: opacity calc(.35s * var(--dur)), transform calc(.4s * var(--dur)); pointer-events: none; }
+.stage.open .stage-panel { opacity: 1; transform: translateY(-50%); pointer-events: auto; transition-delay: calc(.35s * var(--dur)); }
+.stage-panel .eyebrow { display: flex; justify-content: space-between; align-items: center; }
+.stage-panel h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 2.8vw, 40px); line-height: 1.05; margin: 14px 0 6px; letter-spacing: -.01em; text-wrap: balance; }
+.stage-panel .by { font-family: var(--font-ui); font-size: 14px; color: var(--ink-2); }
+.stage-panel .meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-family: var(--font-ui); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stage-panel .price { font-family: var(--font-display); font-size: 26px; margin-top: 18px; }
+.stage-panel .esc { margin-top: 26px; font-family: var(--font-ui); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.close-x { font-family: var(--font-ui); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); background: var(--bg); }
+.close-x:hover { background: var(--ink); color: var(--bg); }
+
+/* page contents (drawn at the model's own scale; the stage scales the model) */
+.pg { position: absolute; inset: 0; padding: 8% 9% 8% 10%; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+.pg.left { padding: 8% 9% 7% 8%; }
+.pg .eyebrow { color: color-mix(in srgb, var(--paper-ink) 55%, transparent); }
+.pg h3 { font-family: var(--font-display); font-weight: 500; font-size: 21px; line-height: 1.15; margin: 0; }
+.pg .blurb { font-family: var(--font-body); font-size: 13px; line-height: 1.6; margin: 0; }
+.pg .quote { font-family: var(--font-display); font-style: italic; font-size: 13px; line-height: 1.45; margin: 6px 0 0; padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--paper-ink) 30%, transparent); }
+.pg .foot { margin-top: auto; font-family: var(--font-ui); font-size: 8px; letter-spacing: .2em; text-transform: uppercase; opacity: .55; text-align: center; }
+/* ---- right page: spacing tokens + one zone-header device ---- */
+.pg.printed { --sp-zone: 40px; --sp-in: 16px; --sp-card: 20px; }
+.zone { display: flex; flex-direction: column; gap: var(--sp-in); }
+.zone + .zone { margin-top: var(--sp-zone); }
+.zh { display: flex; align-items: baseline; gap: 12px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; letter-spacing: .2em; font-variant-caps: all-small-caps; color: var(--paper-ink); line-height: 1; }
+.zh-rule { flex: 1; height: 1px; align-self: center; background: color-mix(in srgb, var(--paper-accent) 40%, transparent); }
+.zh-hint, .rate-hint { font-family: var(--font-mono); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; font-variant-caps: normal; font-weight: 400; color: color-mix(in srgb, var(--paper-ink) 55%, transparent); }
+/* status: active pill + disclosure, the rest in a 2×2 grid (never an orphan) */
+.status-row { display: flex; gap: 8px; align-items: center; }
+.pill { font-family: var(--font-ui); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; line-height: 1; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--paper-ink); color: var(--paper-ink); background: none; white-space: nowrap; transition: background .25s, color .25s, border-color .25s; }
+.pill.on { background: var(--paper-accent); color: var(--paper); border-color: var(--paper-accent); }
+.pill.add::before { content: "+ "; }
+.pill.ghost { border-color: color-mix(in srgb, var(--paper-ink) 40%, transparent); color: color-mix(in srgb, var(--paper-ink) 75%, transparent); display: inline-flex; align-items: center; gap: 6px; }
+.chev { display: inline-block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
+.disclose[aria-expanded="true"] .chev { transform: translateY(1px) rotate(-135deg); }
+.z-status { position: relative; }
+.status-more { position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 3; display: flex; flex-direction: column; padding: 12px; background: color-mix(in srgb, var(--paper) 80%, #fff); border: 1px solid color-mix(in srgb, var(--paper-accent) 45%, transparent); box-shadow: 0 14px 24px -14px rgba(0,0,0,.45); opacity: 0; transform: translateY(-6px); visibility: hidden; transition: opacity calc(.3s * var(--dur)), transform calc(.3s * var(--dur)) cubic-bezier(.45, 0, .2, 1), visibility 0s calc(.3s * var(--dur)); }
+.zone.more-open .status-more { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+.status-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.status-rest .pill { text-align: center; }
+.quiet-link { margin-top: 10px; font-family: var(--font-mono); font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 60%, transparent); border-bottom: 1px solid currentColor; align-self: flex-start; }
+/* rating: same header device; collapses to the header row until finished */
+.rate { display: flex; align-items: center; gap: 12px; }
+.rate .stars { cursor: pointer; touch-action: none; }
+.rate .rv { font-family: var(--font-mono); font-size: 11px; min-width: 34px; color: color-mix(in srgb, var(--paper-ink) 70%, transparent); font-variant-numeric: tabular-nums; }
+.rate .rate-hint { margin-left: auto; }
+.zone.collapsed { gap: 0; }
+/* back pocket: four cards, one border treatment, one internal structure */
+.pocket { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--sp-in); }
+.pk { display: grid; grid-template-rows: auto auto auto 1fr; gap: 0; align-content: start; padding: var(--sp-card); border: 1.5px solid color-mix(in srgb, var(--paper-accent) 35%, transparent); border-radius: 3px; text-decoration: none; color: var(--paper-ink); background: color-mix(in srgb, var(--paper) 70%, #fff); transition: transform .15s, box-shadow .15s, border-color .4s, background .4s; min-width: 0; }
+.pk:hover { transform: translateY(-1px); box-shadow: 0 8px 16px -10px rgba(0,0,0,.5); border-color: var(--paper-accent); }
+.pk.em { border-color: var(--paper-accent); background: color-mix(in srgb, var(--paper-accent) 9%, color-mix(in srgb, var(--paper) 70%, #fff)); }
+.pk-l { font-family: var(--font-mono); font-size: 8px; letter-spacing: .16em; text-transform: uppercase; line-height: 1; color: color-mix(in srgb, var(--paper-ink) 65%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-rule { display: block; height: 1px; margin: 8px 0 10px; background: color-mix(in srgb, var(--paper-accent) 30%, transparent); }
+.pk-t { font-family: var(--font-ui); font-size: 14px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--paper-accent); line-height: 1; }
+.pk-d { font-family: var(--font-mono); font-size: 9.5px; line-height: 1.4; margin-top: 6px; color: color-mix(in srgb, var(--paper-ink) 80%, transparent); align-self: start; }
+.lib-pick { display: inline; }
+.lib-name { position: relative; display: inline; border-bottom: 1px solid color-mix(in srgb, var(--paper-ink) 45%, transparent); color: var(--paper-ink); }
+.lib-name .chev { width: 5px; height: 5px; margin-left: 4px; transform: translateY(-2px) rotate(45deg); }
+.lib-sel { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 12px; }
+/* footer: reviews link + folio only */
+.pg-foot { margin-top: auto; padding-top: var(--sp-zone); display: flex; align-items: flex-end; justify-content: space-between; }
+.flip-link { font-family: var(--font-ui); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; display: inline-flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid currentColor; }
+.reviews { display: grid; gap: 8px; }
+.rcard { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; padding: 8px 9px; border: 1px solid color-mix(in srgb, var(--paper-ink) 18%, transparent); border-radius: 6px; text-decoration: none; background: color-mix(in srgb, var(--paper) 70%, #fff); transition: transform .15s, box-shadow .15s; }
+.rcard:hover { transform: translateY(-1px); box-shadow: 0 8px 16px -10px rgba(0,0,0,.5); }
+.rcard .ico { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-family: var(--font-ui); font-size: 9px; font-weight: 700; color: #fff; }
+.rcard[data-kind="publication"] .ico { background: #2b2b2b; }
+.rcard[data-kind="reddit"] .ico { background: #ff4500; }
+.rcard[data-kind="booktok"] .ico { background: #111; }
+.rcard[data-kind="youtube"] .ico { background: #d92626; }
+.rcard .rs { font-family: var(--font-ui); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--paper-ink) 60%, transparent); display: flex; justify-content: space-between; gap: 6px; }
+.rcard .rh { font-family: var(--font-body); font-size: 11.5px; line-height: 1.3; margin: 2px 0 0; }
+.rcard .rm { font-family: var(--font-ui); font-size: 9.5px; color: color-mix(in srgb, var(--paper-ink) 60%, transparent); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+/* ---------- mobile sheet (replaces 3D open + flip) ---------- */
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62vh; background: var(--bg); border-radius: 18px 18px 0 0; box-shadow: 0 -20px 40px -20px rgba(0,0,0,.4); transform: translateY(105%); transition: transform calc(.45s * var(--dur)) cubic-bezier(.35, 0, .2, 1); display: none; flex-direction: column; overflow: hidden; }
+.stage.open .sheet { transform: translateY(0); }
+.sheet .tabbar { display: flex; gap: 4px; padding: 10px 12px 0; font-family: var(--font-ui); font-size: 13px; border-bottom: 1px solid var(--line); }
+.sheet .tabbar button { padding: 10px 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.sheet .tabbar button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+.sheet .tabpanes { overflow: auto; padding: 16px 18px 28px; }
+.sheet .tabpanes > div { display: none; }
+.sheet .tabpanes > div.on { display: block; }
+.sheet .pg { position: static; padding: 0; font-size: 15px; }
+.sheet .pg .blurb { font-size: 15px; }
+.sheet .pg h3 { font-size: 22px; }
+.sheet .btn { font-size: 14px; padding: 13px 16px; }
+.sheet .status button { font-size: 11px; padding: 9px 14px; }
+.sheet .zh, .sheet .pill, .sheet .run-head, .sheet .quiet-link, .sheet .rate .rv, .sheet .zh-hint, .sheet .rate-hint { color: var(--ink); }
+.sheet .pill { border-color: var(--ink); } .sheet .pill.ghost { border-color: var(--line); color: var(--ink-2); }
+.sheet .pill.on { background: var(--accent-2); color: var(--bg); border-color: var(--accent-2); }
+.sheet .zh-rule, .sheet .pk-rule { background: var(--line); }
+.sheet .status-more { background: var(--bg-2); border-color: var(--line); }
+.sheet .pk-t { font-size: 17px; } .sheet .pk-d { font-size: 11px; } .sheet .pk-l { font-size: 9px; } .sheet .zh { font-size: 13px; } .sheet .pill { font-size: 13px; }
+.sheet .rcard .rh { font-size: 14px; }
+.sheet .rcard .ico { width: 32px; height: 32px; font-size: 11px; }
+.sheet .rcard { grid-template-columns: 32px 1fr; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 980px) {
+  .library { grid-template-columns: 1fr; }
+  .filters { position: static; grid-template-columns: 1fr 1fr; }
+  .stage-panel { width: min(320px, 38vw); right: 20px; }
+}
+@media (max-width: 720px) {
+  .nav { grid-template-columns: auto 1fr; gap: 12px; }
+  .nav .tabs { justify-self: end; }
+  .brand { white-space: nowrap; font-size: 20px; }
+  .brand small { display: none; }
+  .tabs button { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
+  .nav-right { grid-column: 1 / -1; display: none; }
+  body[data-view="store"] .nav-right { display: flex; grid-column: 1 / -1; margin-bottom: 8px; }
+  body[data-view="store"] .nav { height: auto; padding-bottom: 8px; grid-template-rows: var(--nav-h) auto; }
+  .search { width: 100%; }
+  .filters { grid-template-columns: 1fr; }
+  /* library becomes a scrollable grid of covers */
+  .bookcase { perspective: none; }
+  .case { padding: 0 10px; }
+  .shelf, .display .shelf { height: auto; margin-bottom: 8px; }
+  .shelf-back, .shelf-top, .shelf-side, .shelf-board { display: none; }
+  .shelf-label { position: static; padding: 16px 6px 0; }
+  .shelf-label .full { opacity: 1; }
+  .shelf-lip { position: static; height: 12px; margin: 0 -10px; }
+  .display .shelf-books { --shelf-front: 0px; }
+  .shelf-books { position: static; height: auto; transform: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 18px 12px; padding: 22px 6px 26px; }
+  .slot, .display .slot { width: 100%; height: auto; aspect-ratio: .68; }
+  .slot .book { width: 100%; height: 100%; --w: 100%; --h: 100%; transform: none !important; }
+  .slot .book .cover { width: 100%; height: 100%; transform: none; }
+  .slot .book .cover-out .art .t { font-size: 13px; } .slot .book .cover-out .art .a { font-size: 7px; } .slot .book .cover-out .art .p, .slot .book .cover-out .art .q { font-size: 5px; }
+  .slot .book .cover-out { box-shadow: 0 6px 14px -6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .slot .book .spine, .slot .book .back, .slot .book .pages { display: none; }
+  .slot::after { display: none; }
+  .shelf-label { bottom: -12px; }
+  .shelf-lip { bottom: 0; }
+  .display .shelf-books { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .card-row { display: none; }
+  .staff-note { display: none; }
+  .row { gap: 4px; }
+  .stage-panel { display: none; }
+  .sheet { display: flex; }
+  .stage.open .stage-book .book { --open: 0deg; }
+  .stage-book .book .leaf, .stage-book .book .under { display: none; } /* cover stays shut on phones; the sheet carries the pages */
+  .stage-book .book .pg-content { display: none; }
+}
+
+
+/* ============================================================
+   ATMOSPHERE — photo backdrop, lamp, dust, intro, parallax
+   ============================================================ */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bd-layer { position: absolute; inset: 0; background-size: cover; background-position: 50% 40%; opacity: 0; transition: opacity 1.4s ease; }
+.bd-layer.on { opacity: 1; }
+.backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 30%, rgba(23,17,13,.45), rgba(23,17,13,.92) 70%), linear-gradient(180deg, rgba(23,17,13,.45), rgba(23,17,13,.8)); }
+.lampglow { position: absolute; left: 0; top: 10%; width: 46%; height: 60%; background: radial-gradient(ellipse at 45% 45%, rgba(255,196,110,.26), rgba(255,180,90,.08) 38%, rgba(255,180,90,0) 68%); animation: breathe 7s ease-in-out infinite; will-change: opacity; }
+@keyframes breathe { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.dust { position: fixed; inset: 0; z-index: 31; pointer-events: none; }
+body.has-photos .nav, body.has-photos main, body.has-photos .view { position: relative; z-index: 2; }
+body.has-photos { background: transparent; }
+body.has-photos .nav { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+/* lights-on intro */
+body.intro::before { content: ""; position: fixed; inset: 0; z-index: 25; background: #0d0907; pointer-events: none; animation: lightsOn calc(1.8s * var(--dur)) ease-out both; }
+@keyframes lightsOn { from { opacity: .9; } to { opacity: 0; } }
+.slot.fresh { animation: settle calc(.7s * var(--dur)) cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(.35s + var(--i, 0) * 45ms * var(--dur)); }
+@keyframes settle { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+body.intro .page-head > * { animation: rise calc(.9s * var(--dur)) ease-out both; }
+body.intro .page-head > * + * { animation-delay: .15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* view entry — a step through the door */
+.view.enter { animation: doorway calc(.7s * var(--dur)) cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes doorway { from { opacity: 0; transform: scale(1.025) translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* parallax: the bookcase and desk lean with the cursor */
+.row { transform: translateX(-50%) translateZ(-120px) rotateY(calc(var(--px) * 3deg)); }
+.scene-bg { transform: translate(calc(var(--px) * -8px), calc(var(--py) * -4px)) scale(1.03); will-change: transform; }
+
+/* photo scene */
+body.has-photos #view-shelf .scene-bg { background: var(--scene-photo) center / cover no-repeat; }
+body.has-photos #view-shelf .scene-bg::before { display: none; }
+body.has-photos #view-shelf .scene-bg::after { background: linear-gradient(180deg, rgba(20,12,6,.35), rgba(20,12,6,0) 35%, rgba(20,12,6,0) 70%, rgba(20,12,6,.45)); }
+body.has-photos #view-shelf .desk, body.has-photos #view-shelf .desk-front { display: none; }
+body.has-photos #view-shelf .row { bottom: 17vh; transform: translateX(-50%) translateZ(-60px) rotateY(calc(var(--px) * 3deg)); }
+body.has-photos #view-shelf .scene-head { top: 7vh; }
+body.has-photos #view-shelf .scene-head h1 { font-size: clamp(30px, 4.4vw, 56px); }
+body.has-photos #view-shelf .row .slot::after { height: 90px; background: radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.7), rgba(0,0,0,0) 65%); }
+
+/* stage: spotlight, tilt, flutter */
+.stage { --sx: 50vw; --sy: 50vh; }
+.stage-scrim { background: radial-gradient(60vmin 60vmin at var(--sx) var(--sy), rgba(255,210,150,.10), rgba(0,0,0,0) 70%), color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(10px) saturate(.8); -webkit-backdrop-filter: blur(10px) saturate(.8); transition: opacity calc(.45s * var(--dur)), background-position .5s; }
+.stage-book { transition: transform calc(.6s * var(--dur)) cubic-bezier(.25, .8, .25, 1.04), left 0s, top 0s; }
+.stage.lift .stage-book .book { animation: liftTilt calc(.6s * var(--dur)) cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes liftTilt { 0% { transform: rotateX(0) } 45% { transform: rotateX(-9deg) translateZ(20px) } 100% { transform: rotateX(0) } }
+.stage.open .stage-book .book .leaf { animation: flutter calc(.9s * var(--dur)) ease-out calc(.45s * var(--dur)) both; }
+@keyframes flutter { 0%, 100% { --flip: 0deg } 35% { --flip: -14deg } 60% { --flip: -4deg } 80% { --flip: -9deg } }
+.stage.flipped .stage-book .book .leaf { animation: none; }
+.stage.open .stage-book .book .cover-out { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 1px 0 0 rgba(0,0,0,.25), -30px 30px 50px -20px rgba(0,0,0,.55); }
+.ghosting .slot:not(.is-origin) .book { transform: rotateY(calc(90deg + var(--lean, 0deg))) translateX(18px); }
+.display .ghosting .slot:not(.is-origin) .book { transform: rotateX(-7deg) translateZ(-40px); }
+
+/* neighbours nudge on hover */
+.slot:hover + .slot .book { --pull: -8px; }
+/* foil catches the light */
+.book[data-ink="gold"] .cover-out .art .t { background-size: 200% 100%; transition: background-position .6s; }
+.slot:hover .book[data-ink="gold"] .cover-out .art .t, .featured .book[data-ink="gold"] .cover-out .art .t { background-position: 100% 0; }
+
+/* sound toggle */
+#sound-btn[aria-pressed="false"] .wave { display: none; }
+#sound-btn[aria-pressed="false"] { opacity: .45; }
+
+/* mobile: shelves you scroll along, not a flat grid */
+@media (max-width: 720px) {
+  .shelf-books, .display .shelf-books { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 22px 14px 18px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .shelf-books::-webkit-scrollbar { display: none; }
+  .slot, .display .slot { flex: 0 0 108px; width: 108px; aspect-ratio: .68; scroll-snap-align: start; }
+  .display .slot { flex-basis: 128px; width: 128px; }
+  .shelf-lip { position: static; height: 14px; margin: 0 -10px; box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.35), 0 10px 14px -8px rgba(0,0,0,.6); }
+  .shelf { background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.1) 30%, rgba(0,0,0,.35)); }
+  .case { transform: none; }
+  .lampglow { width: 70%; left: -10%; }
+  .stage-scrim { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+}
+
+
+/* ============================================================
+   PHOTO CABINETRY — each shelf row is a photographed compartment
+   ============================================================ */
+body.photo-shelves .shelf { height: 320px; margin-bottom: 0; border-radius: 0; }
+/* the photograph lives on a layer behind the books, never on the shelf plane itself */
+body.photo-shelves .shelf-back { display: block; inset: 0; background: var(--shelf-photo) center / 100% 100% no-repeat; transform: translateZ(-36px) scale(1.026); filter: none; box-shadow: none; }
+body.photo-shelves .shelf-top, body.photo-shelves .shelf-side, body.photo-shelves .shelf-board, body.photo-shelves .shelf-lip { display: none; }
+body.photo-shelves .frame.l, body.photo-shelves .frame.r { display: none; }
+body.photo-shelves .case { padding: 56px 0 34px; }
+body.photo-shelves .frame.top { height: 56px; background: var(--crown-photo) center / 100% 100% no-repeat; box-shadow: 0 10px 18px -8px rgba(0,0,0,.8); }
+body.photo-shelves .frame.bottom { height: 34px; background: var(--wood); background-size: 300px; box-shadow: inset 0 3px 0 rgba(255,255,255,.1), inset 0 -6px 0 rgba(0,0,0,.35), 0 30px 50px -18px rgba(0,0,0,.8); }
+body.photo-shelves .shelf-books { left: 5.5%; right: 4.5%; bottom: 8.5%; height: 88%; transform: translateZ(0); align-items: flex-end; }
+body.photo-shelves .shelf-label { left: 6%; bottom: 1%; }
+body.photo-shelves .slot::after { transform: none; height: 18px; bottom: -9px; left: -6px; right: -6px; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.6), rgba(0,0,0,0) 70%); filter: blur(3px); }
+body.photo-shelves .slot .book { transform: rotateY(calc(90deg + var(--lean, 0deg))) translateX(var(--pull, 0px)); }
+body.photo-shelves .ghosting .slot:not(.is-origin) .book { transform: rotateY(calc(90deg + var(--lean, 0deg))) translateX(10px); }
+body.photo-shelves .shelf::after { /* shadow the books throw onto the back panel */ content: ""; position: absolute; left: 5%; right: 4%; bottom: 9%; height: 70%; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.35)); pointer-events: none; transform: translateZ(-34px); }
+/* store display tier */
+body.photo-shelves .display .shelf { height: 340px; }
+body.photo-shelves .display .shelf-back { background-image: var(--display-photo); }
+body.photo-shelves .display .frame.top { height: 22px; background: var(--wood); background-size: 300px; box-shadow: inset 0 2px 0 rgba(255,255,255,.15), 0 8px 14px -6px rgba(0,0,0,.7); }
+body.photo-shelves .display .case { padding: 22px 0 30px; }
+body.photo-shelves .display .shelf-books { bottom: 12%; left: 6%; right: 5%; }
+body.photo-shelves .display .slot .book { transform: rotateX(-6deg) rotateY(var(--lean, 0deg)) translateY(var(--pull, 0px)); }
+body.photo-shelves .display .slot:hover .book, body.photo-shelves .display .slot:focus-within .book { transform: rotateX(-1deg) rotateY(0deg) translateY(-12px) translateZ(14px); }
+body.photo-shelves .display .slot::after { height: 22px; bottom: -8px; }
+body.photo-shelves .display .shelf-label { left: 1.2%; bottom: 1%; }
+body.photo-shelves .staff-note { transform: rotate(2deg); bottom: 14%; }
+@media (max-width: 720px) {
+  body.photo-shelves .shelf, body.photo-shelves .display .shelf { height: auto; padding-bottom: 12px; }
+  body.photo-shelves .shelf-back { display: block; transform: none; background-size: cover; z-index: 0; }
+  body.photo-shelves .shelf-books, body.photo-shelves .display .shelf-books { position: relative; z-index: 1; left: auto; right: auto; bottom: auto; height: auto; transform: none; display: flex; }
+  body.photo-shelves .slot .book, body.photo-shelves .display .slot .book, body.photo-shelves .ghosting .slot:not(.is-origin) .book { transform: none !important; }
+  body.photo-shelves .slot::after, body.photo-shelves .display .slot::after { display: none; }
+  body.photo-shelves .shelf-label, body.photo-shelves .display .shelf-label { position: relative; left: auto; bottom: auto; }
+  body.photo-shelves .shelf-label, body.photo-shelves .shelf-lip, body.photo-shelves .staff-note { position: relative; z-index: 2; }
+  body.photo-shelves .shelf::after { display: none; }
+  body.photo-shelves .case { padding: 40px 0 26px; }
+  body.photo-shelves .frame.top { height: 40px; }
+}
+
+/* ============================================================
+   INSIDE THE BOOK — jacket flap over the endpaper, printed pages
+   ============================================================ */
+body.photo-pages .book .cover-in { background: var(--endpaper-photo) center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), inset -18px 0 26px -18px rgba(0,0,0,.35); }
+.book .cover-in::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 11px var(--cover), inset 0 0 0 12px rgba(0,0,0,.28), inset 0 0 0 13px rgba(255,255,255,.08); pointer-events: none; }
+.flap { position: absolute; left: 0; top: 11px; bottom: 11px; width: 64%; z-index: 1; background-color: var(--cover); background-image: var(--cloth), linear-gradient(100deg, rgba(255,255,255,.16), rgba(255,255,255,0) 30%, rgba(0,0,0,.04) 70%, rgba(0,0,0,.16)); color: var(--ink-c); padding: 8% 8% 7% 9%; display: flex; flex-direction: column; gap: 10px; box-shadow: 2px 0 3px -1px rgba(0,0,0,.35), inset 3px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(0,0,0,.25); border-radius: 0 1px 1px 0; }
+.flap::before { /* the fold where the jacket wraps the board */ content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.12) 60%, rgba(0,0,0,0)); }
+.flap-price { align-self: flex-end; text-align: right; font-family: var(--font-mono); font-size: 7.5px; letter-spacing: .06em; line-height: 1.35; opacity: .8; }
+.flap-hook { font-family: var(--font-display); font-weight: 600; font-size: 15px; line-height: 1.2; text-wrap: balance; margin-top: 10px; }
+.flap-body { font-family: var(--font-body); font-size: 10.5px; line-height: 1.5; margin: 0; }
+.flap-foot { margin-top: auto; display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 6.5px; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.book[data-ink="gold"] .flap-hook { background: linear-gradient(180deg, #f1dc9a, #c9a24a 45%, #f3e2a8 60%, #b8933f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cover-in .pg.left { display: none; }
+body.photo-pages .book .leaf-front, body.photo-pages .book .under { background: var(--page-photo) center / cover no-repeat; }
+body.photo-pages .book .leaf-back { background: var(--endpaper-photo) center / cover no-repeat; }
+body.photo-pages .book .leaf-front { box-shadow: 2px 2px 0 #e9e0c8, 4px 4px 0 #ded3b8, 6px 6px 0 #d3c7aa, 10px 12px 18px rgba(0,0,0,.4); }
+.pg.printed { justify-content: flex-start; gap: 0; padding: 4% 9% 4% 10%; }
+.run-head { font-family: var(--font-display); font-variant-caps: small-caps; font-size: 11px; letter-spacing: .14em; line-height: 1; color: color-mix(in srgb, var(--paper-ink) 50%, transparent); margin-bottom: var(--sp-zone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folio { font-family: var(--font-display); font-size: 10px; line-height: 1; padding-bottom: 8px; color: color-mix(in srgb, var(--paper-ink) 55%, transparent); font-variant-numeric: oldstyle-nums; }
+.sheet .flap { position: static; width: auto; background: none; color: var(--ink); padding: 0; box-shadow: none; }
+.sheet .flap::before { display: none; }
+.sheet .flap-hook { font-size: 22px; } .sheet .flap-body { font-size: 15px; } .sheet .flap-foot { font-size: 9px; }
+.sheet .run-head, .sheet .folio { display: none; }
+
+
+/* ============================================================
+   PERFORMANCE — baked spines, flat casework, transform/opacity only
+   ============================================================ */
+body.photo-shelves .bookcase { perspective: none; }
+body.photo-shelves .case, body.photo-shelves .shelf, body.photo-shelves .shelf-books { transform-style: flat; }
+body.photo-shelves .shelf-back { transform: none; inset: 0; contain: strict; }
+body.photo-shelves .shelf::after { transform: none; }
+body.photo-shelves .shelf-books { transform: none; contain: layout; }
+.slot.baked { width: calc(var(--d) + 12px); height: var(--h); margin: 0 -6px; }
+.slot.baked + .slot.baked { margin-left: -5px; }
+.spine-img { position: absolute; left: 0; bottom: -16px; background-repeat: no-repeat; background-size: 100% 100%; cursor: pointer; transform: translateY(0) scale(1); transition: transform .32s cubic-bezier(.3, .9, .35, 1.1); transform-origin: 50% 100%; }
+.slot.baked::after { display: none; }
+.slot.baked:hover, .slot.baked:focus-within { z-index: 3; }
+.slot.baked:hover .spine-img, .slot.baked:focus-within .spine-img { transform: translateY(-9px) scale(1.035); will-change: transform; }
+.slot.baked:hover + .slot.baked .spine-img { transform: translateY(-3px) scale(1.01); }
+.spine-img:focus { outline: none; }
+.spine-img:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.slot.fresh.baked { animation-name: settleFlat; }
+@keyframes settleFlat { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+
+</style>
+<style>
+  :root {
+    --bg: #f6f4ef; --bg-2: #ebe8e0; --ink: #23262a; --ink-2: #4b5157; --muted: #80868c;
+    --line: rgba(35, 38, 42, .12); --accent: #3f5c73; --accent-ink: #f6f4ef; --paper: #f7f4ec; --paper-ink: #2b2e31;
+    --wall: #e8e3d8; --wall-2: #cfc7b8; --star: #6c7c5b;
+    --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+    --font-body: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --font-ui: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --radius: 8px; --nav-h: 72px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1d1f22; --bg-2: #282b2f; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #8b8f93; --line: rgba(236, 234, 228, .12); --accent: #9db7cc; --accent-ink: #1d1f22; --star: #9fb388; } }
+  :root[data-theme="dark"] { --bg: #1d1f22; --bg-2: #282b2f; --ink: #eceae4; --ink-2: #c3c1ba; --muted: #8b8f93; --line: rgba(236, 234, 228, .12); --accent: #9db7cc; --accent-ink: #1d1f22; --star: #9fb388; }
+
+  .nav { border-bottom: 0; }
+  .brand { font-weight: 500; font-variation-settings: "opsz" 144; }
+  .brand small { color: var(--accent); }
+  .page-head { padding-top: 24px; align-items: start; }
+  .page-head h1 { font-weight: 300; font-variation-settings: "opsz" 144; font-size: clamp(36px, 4.6vw, 56px); letter-spacing: -.02em; }
+  .page-head p { font-size: 16px; }
+  @media (min-width: 981px) { .library { grid-template-columns: 220px 1fr; } .library .bookcase { order: 2; } .library .filters { order: 1; } }
+  .filter-list button { font-size: 15px; font-family: var(--font-ui); border-radius: 999px; padding: 8px 14px; }
+  .filter-list button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .filter-list button[aria-pressed="true"] span { color: inherit; opacity: .7; }
+  .case { border-radius: 10px; }
+  .chips button { border-radius: 8px; }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+  .scene-head h1 { font-weight: 300; font-variation-settings: "opsz" 144; color: #2a2a28; text-shadow: none; }
+  .scene-head p, .scene-head .sub { color: #6b6a62; }
+  .scene-head .sub::before, .scene-head .sub::after { background: rgba(60,60,50,.3); }
+  .scene-bg::after { background: linear-gradient(90deg, rgba(60,50,40,.35), rgba(60,50,40,0) 22%, rgba(60,50,40,0) 78%, rgba(60,50,40,.35)); }
+  .scene-exit { color: #2a2a28; background: rgba(255,255,255,.55); border-color: rgba(0,0,0,.1); }
+  .scene-hint { color: rgba(40,40,35,.5); }
+  .stage-panel h2 { font-weight: 300; font-variation-settings: "opsz" 144; }
+  .btn { border-radius: 10px; }
+  .btn.primary { background: var(--accent); }
+  .pg h3 { font-weight: 400; }
+</style>
+
+
+<script>
+/* Procedural textures — wood, cloth, paper. Everything is generated on a canvas
+   at runtime so the app has no image dependencies and each shelf style can be
+   tuned by parameters rather than by swapping photographs. */
+(function () {
+  'use strict';
+
+  // Deterministic value noise so textures are stable across reloads.
+  function makeNoise(seed) {
+    let s = seed >>> 0;
+    const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const size = 256, grid = new Float32Array(size * size);
+    for (let i = 0; i < grid.length; i++) grid[i] = rand();
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const fade = t => t * t * (3 - 2 * t);
+    return function noise(x, y) {
+      const xi = Math.floor(x), yi = Math.floor(y);
+      const xf = fade(x - xi), yf = fade(y - yi);
+      const g = (ix, iy) => grid[((iy & 255) * size) + (ix & 255)];
+      const a = lerp(g(xi, yi), g(xi + 1, yi), xf);
+      const b = lerp(g(xi, yi + 1), g(xi + 1, yi + 1), xf);
+      return lerp(a, b, yf);
+    };
+  }
+  function fbm(noise, x, y, oct) {
+    let v = 0, amp = 0.5, f = 1;
+    for (let i = 0; i < oct; i++) { v += amp * noise(x * f, y * f); amp *= 0.5; f *= 2; }
+    return v;
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function hexToRgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const cache = new Map();
+
+  /* Wood: rings are a sine of a warped coordinate; grain streaks run along x.
+     opts: { base, dark, light, ringScale, streak, seed, size } */
+  function wood(opts) {
+    const key = 'wood:' + JSON.stringify(opts);
+    if (cache.has(key)) return cache.get(key);
+    const size = opts.size || 512;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const n = makeNoise(opts.seed || 7);
+    const base = hexToRgb(opts.base), dark = hexToRgb(opts.dark), light = hexToRgb(opts.light);
+    const rings = opts.ringScale || 7;             // growth rings crossing the tile vertically
+    const streak = opts.streak == null ? 0.35 : opts.streak;
+    const soft = opts.soft == null ? 0.45 : opts.soft; // 1 = almost figureless (painted / maple)
+    const planks = opts.planks || 3;
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      const plank = Math.floor(v * planks);
+      const pv = v * planks - plank;                 // 0..1 inside the plank
+      const seam = Math.min(pv, 1 - pv) * size / planks; // px from a seam
+      const off = plank * 0.37 + (opts.seed || 7) * 0.01;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        // rings: gently drifting along the grain (x), spaced unevenly
+        const drift = (fbm(n, u * 1.4 + off * 5, pv * 0.6 + off, 3) - 0.5) * 2.4;
+        const spacing = 1 + (fbm(n, u * 0.3 + off, 7 + off, 2) - 0.5) * 0.6;
+        const phase = (pv * rings * spacing + drift) * Math.PI * 2;
+        const ring = 0.5 + 0.5 * Math.sin(phase);
+        const late = Math.pow(ring, 3.2);              // thin dark latewood lines
+        // fine longitudinal grain, stretched along x
+        const grain = fbm(n, u * 7 + off, pv * 160 + off * 9, 3);
+        const pores = fbm(n, u * 120, pv * 700, 2);
+        let t = 0.62 - late * 0.55 * (1 - soft) + (grain - 0.5) * 0.7 * (1 - soft * 0.5) + (pores - 0.5) * streak * 0.35;
+        // plank-to-plank tone shift and a dark seam
+        t += ((seed01(plank + (opts.seed || 7)) - 0.5) * 0.18);
+        if (seam < 1.2) t -= 0.35; else if (seam < 3) t += 0.06;
+        t = clamp(t, 0, 1);
+        const i = (y * size + x) * 4;
+        for (let k = 0; k < 3; k++) {
+          const m = t < 0.5 ? dark[k] + (base[k] - dark[k]) * (t * 2) : base[k] + (light[k] - base[k]) * ((t - 0.5) * 2);
+          img.data[i + k] = clamp(m, 0, 255);
+        }
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const url = c.toDataURL('image/jpeg', 0.88);
+    cache.set(key, url);
+    return url;
+  }
+  function seed01(k) { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+  /* Cloth: a fine woven weave with a little slub. Rendered as a mostly transparent
+     overlay so it works on any cover color. */
+  function cloth(seed) {
+    const key = 'cloth:' + seed;
+    if (cache.has(key)) return cache.get(key);
+    const size = 128, c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const n = makeNoise(seed || 3);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const weave = (Math.sin(x * Math.PI) * 0.5 + 0.5) * (Math.sin(y * Math.PI) * 0.5 + 0.5);
+      const slub = fbm(n, x / 6, y / 6, 3);
+      const v = (weave - 0.25) * 60 + (slub - 0.5) * 80;
+      const i = (y * size + x) * 4;
+      const l = v > 0 ? 255 : 0;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = l;
+      img.data[i + 3] = clamp(Math.abs(v) * 0.5, 0, 22);
+    }
+    ctx.putImageData(img, 0, 0);
+    const url = c.toDataURL();
+    cache.set(key, url);
+    return url;
+  }
+
+  /* Paper edge: stacked-page lines, used on the fore-edge and top of the block. */
+  function pageEdge(vertical) {
+    const key = 'edge:' + vertical;
+    if (cache.has(key)) return cache.get(key);
+    const w = vertical ? 64 : 4, h = vertical ? 4 : 64;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#efe6d3'; ctx.fillRect(0, 0, w, h);
+    const n = makeNoise(11);
+    for (let i = 0; i < (vertical ? w : h); i++) {
+      const v = fbm(n, i * 1.3, 0.5, 2);
+      ctx.fillStyle = v > 0.55 ? 'rgba(120,95,60,.35)' : v < 0.42 ? 'rgba(255,252,240,.7)' : 'rgba(150,130,100,.12)';
+      if (vertical) ctx.fillRect(i, 0, 1, h); else ctx.fillRect(0, i, w, 1);
+    }
+    const url = c.toDataURL();
+    cache.set(key, url);
+    return url;
+  }
+
+  /* Named shelf materials. Each is a wood recipe plus trim choices used by the CSS. */
+  const SHELF_STYLES = {
+    walnut:   { label: 'Walnut',          wood: { base: '#5b3b25', dark: '#2c1a10', light: '#8b6141', ringScale: 6, streak: .35, seed: 21, soft: .4 }, edge: '#7a5236', trim: 'plain' },
+    oak:      { label: 'White oak',       wood: { base: '#cfae7e', dark: '#a3825a', light: '#ead4ab', ringScale: 5, streak: .3, seed: 5,  soft: .6 }, edge: '#d9bb8b', trim: 'plain' },
+    mahogany: { label: 'Mahogany',        wood: { base: '#6f301e', dark: '#38150b', light: '#a2583c', ringScale: 9, streak: .25, seed: 33, soft: .5 }, edge: '#8b4530', trim: 'crown' },
+    pine:     { label: 'Knotty pine',     wood: { base: '#dcb57c', dark: '#a97b47', light: '#f2dcae', ringScale: 4, streak: .45, seed: 88, soft: .35, planks: 4 }, edge: '#e2bd84', trim: 'plank' },
+    painted:  { label: 'Painted built-in',wood: { base: '#eeeae2', dark: '#dcd6ca', light: '#faf8f3', ringScale: 3, streak: .05, seed: 2,  soft: .97, planks: 1 }, edge: '#f4f1ea', trim: 'builtin' },
+    ash:      { label: 'Black ash',       wood: { base: '#2c2723', dark: '#141110', light: '#4b413a', ringScale: 6, streak: .3, seed: 47, soft: .5 }, edge: '#3a322c', trim: 'plain' },
+  };
+
+  /* Photo wood: mirror-tile a photograph so it repeats without seams. Async; resolves a data URL. */
+  function photoWood(src) {
+    const key = 'photo:' + src.slice(0, 80);
+    if (cache.has(key)) return Promise.resolve(cache.get(key));
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const S = 512, c = document.createElement('canvas'); c.width = S * 2; c.height = S * 2;
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0, S, S);
+        x.save(); x.translate(S * 2, 0); x.scale(-1, 1); x.drawImage(img, 0, 0, S, S); x.restore();
+        x.save(); x.translate(0, S * 2); x.scale(1, -1); x.drawImage(img, 0, 0, S, S); x.restore();
+        x.save(); x.translate(S * 2, S * 2); x.scale(-1, -1); x.drawImage(img, 0, 0, S, S); x.restore();
+        const url = c.toDataURL('image/jpeg', .86); cache.set(key, url); resolve(url);
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+  /* Bake one spine (cloth, shading, foil title, author, mark, contact shadow) into a single image.
+     One element per book on the shelf instead of a nested paint stack. */
+  let clothImg = null, clothReady = false;
+  function ensureCloth() { if (clothImg) return; clothImg = new Image(); clothImg.onload = () => { clothReady = true; }; clothImg.src = cloth(3); }
+  const spineCache = new Map();
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const INK = { gold: ['#f1dc9a', '#c9a24a', '#f3e2a8', '#b8933f'], cream: '#efe6d0', black: '#1a1612' };
+  function bakeSpine(b, d, hgt, fonts) {
+    ensureCloth();
+    const key = [b.id, d, hgt, clothReady ? 1 : 0, fonts.display, fonts.ui].join('|');
+    if (spineCache.has(key)) return spineCache.get(key);
+    const SH = 16; // shadow band under the book
+    const c = document.createElement('canvas');
+    c.width = Math.round((d + 12) * DPR); c.height = Math.round((hgt + SH) * DPR);
+    const x = c.getContext('2d');
+    x.scale(DPR, DPR);
+    // contact shadow (ellipse under the foot)
+    const g0 = x.createRadialGradient(d / 2 + 6, hgt + 4, 1, d / 2 + 6, hgt + 4, d * .9 + 8);
+    g0.addColorStop(0, 'rgba(0,0,0,.55)'); g0.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g0; x.fillRect(0, hgt - 6, d + 12, SH + 6);
+    x.translate(6, 0);
+    // cloth board
+    x.fillStyle = b.color; x.fillRect(0, 0, d, hgt);
+    if (clothReady) { x.globalAlpha = .9; x.fillStyle = x.createPattern(clothImg, 'repeat'); x.fillRect(0, 0, d, hgt); x.globalAlpha = 1; }
+    // rounded-spine shading
+    const g = x.createLinearGradient(0, 0, d, 0);
+    g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(.22, 'rgba(255,255,255,.16)'); g.addColorStop(.5, 'rgba(255,255,255,.06)'); g.addColorStop(.8, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,.42)');
+    x.fillStyle = g; x.fillRect(0, 0, d, hgt);
+    // head & tail bands
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, d, 1); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, hgt - 1, d, 1);
+    // ink
+    const ink = INK[b.ink] || INK.cream;
+    const inkFill = () => { if (Array.isArray(ink)) { const gg = x.createLinearGradient(0, 0, 0, hgt); gg.addColorStop(0, ink[0]); gg.addColorStop(.45, ink[1]); gg.addColorStop(.6, ink[2]); gg.addColorStop(1, ink[3]); return gg; } return ink; };
+    // title, running down the spine
+    x.save(); x.translate(d / 2, 12); x.rotate(Math.PI / 2);
+    x.textBaseline = 'middle'; x.textAlign = 'left';
+    const size = Math.max(7, d * .42);
+    x.font = `500 ${size}px ${fonts.display}`;
+    if ('letterSpacing' in x) x.letterSpacing = '0.06em';
+    let title = b.title.toUpperCase();
+    const maxW = hgt * .66;
+    while (x.measureText(title).width > maxW && title.length > 4) title = title.slice(0, -2).trimEnd() + '…';
+    x.fillStyle = inkFill(); x.fillText(title, 0, 0);
+    // author
+    const a = b.author.split(' ').slice(-1)[0].toUpperCase();
+    x.font = `500 ${Math.max(5, d * .26)}px ${fonts.ui}`;
+    if ('letterSpacing' in x) x.letterSpacing = '0.08em';
+    x.globalAlpha = .82; x.fillStyle = Array.isArray(ink) ? ink[1] : ink;
+    x.textAlign = 'right'; x.fillText(a, hgt - 12 - d * .3 - 16, 0); x.globalAlpha = 1;
+    x.restore();
+    // publisher mark
+    x.strokeStyle = Array.isArray(ink) ? ink[1] : ink; x.globalAlpha = .7; x.lineWidth = 1;
+    x.beginPath(); x.arc(d / 2, hgt - 12, d * .15, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
+    const url = c.toDataURL('image/png');
+    spineCache.set(key, url);
+    return url;
+  }
+  window.Textures = { wood, cloth, pageEdge, photoWood, bakeSpine, SHELF_STYLES, spineCache };
+})();
+
+/* Catalogue. Covers are drawn procedurally from these fields (cloth color, ink,
+   layout) so the app needs no cover art. Outbound links are search deep links —
+   the app never claims live availability. */
+(function () {
+  'use strict';
+
+  const B = (o) => Object.assign({
+    ink: 'gold', design: 'plain', pages: 26, h: 100, genre: 'Fiction', year: 2000,
+    rating: 4.2, reviewCount: 1200, price: 27.99, status: null, myRating: 0,
+  }, o);
+
+  // Personal library: what the person already owns. Spines show in the library view.
+  const LIBRARY = [
+    B({ id: 'ztO', title: 'Zero to One', author: 'Peter Thiel', genre: 'Business', year: 2014, color: '#141414', ink: 'cream', pages: 20, h: 96, status: 'finished', myRating: 4.5, blurb: 'Notes on startups, or how to build the future. Peter Thiel’s Stanford lectures distilled into a manual for monopoly thinking — going from zero to one, not one to n.', quote: '“What important truth do very few people agree with you on?”', rating: 4.17, reviewCount: 380421, price: 28 }),
+    B({ id: 'lean', title: 'The Lean Startup', author: 'Eric Ries', genre: 'Business', year: 2011, color: '#e9e2d3', ink: 'black', pages: 30, h: 100, status: 'reading', myRating: 3.75, design: 'band', blurb: 'How today’s entrepreneurs use continuous innovation to create radically successful businesses. Build, measure, learn — and pivot before you run out of runway.', quote: '“The only way to win is to learn faster than anyone else.”', rating: 4.10, reviewCount: 306512, price: 30 }),
+    B({ id: 'g2g', title: 'Good to Great', author: 'Jim Collins', genre: 'Business', year: 2001, color: '#5b1f2b', ink: 'cream', pages: 32, h: 104, status: 'finished', myRating: 4, blurb: 'Why some companies make the leap and others don’t. Level 5 leadership, the hedgehog concept, and the flywheel — the research behind eleven quiet transformations.', quote: '“Good is the enemy of great.”', rating: 4.12, reviewCount: 180410, price: 35 }),
+    B({ id: 'atomic', title: 'Atomic Habits', author: 'James Clear', genre: 'Self-improvement', year: 2018, color: '#d9c98a', ink: 'black', pages: 30, h: 98, status: 'reread', myRating: 4.75, blurb: 'An easy and proven way to build good habits and break bad ones. Tiny changes, remarkable results — a practical framework for getting one percent better every day.', quote: '“You do not rise to the level of your goals. You fall to the level of your systems.”', rating: 4.35, reviewCount: 1240000, price: 27 }),
+    B({ id: 'shoe', title: 'Shoe Dog', author: 'Phil Knight', genre: 'Memoir', year: 2016, color: '#c8542a', ink: 'cream', pages: 34, h: 102, status: 'finished', myRating: 5, blurb: 'A memoir by the creator of Nike. The candid, humble, gutsy story of a crazy idea, a loan from his father, and the trunk of a Plymouth Valiant full of Japanese running shoes.', quote: '“Let everyone else call your idea crazy … just keep going. Don’t stop.”', rating: 4.46, reviewCount: 250300, price: 20 }),
+    B({ id: 'hard', title: 'The Hard Thing About Hard Things', author: 'Ben Horowitz', genre: 'Business', year: 2014, color: '#111111', ink: 'cream', pages: 28, h: 100, status: 'want', myRating: 0, blurb: 'Building a business when there are no easy answers. Ben Horowitz on layoffs, demotions, betrayals, and the crushing weight of decisions no MBA prepares you for.', quote: '“There is no recipe for the hard things. There is no recipe for really complex, dynamic situations.”', rating: 4.22, reviewCount: 98700, price: 30 }),
+    B({ id: '4hww', title: 'The 4-Hour Workweek', author: 'Tim Ferriss', genre: 'Self-improvement', year: 2007, color: '#eee8dc', ink: 'black', pages: 34, h: 100, status: 'dnf', myRating: 2.25, design: 'frame', blurb: 'Escape 9–5, live anywhere, and join the new rich. Tim Ferriss’s manifesto for trading time for mobility, and for building income that doesn’t need you in the room.', quote: '“What we fear doing most is usually what we most need to do.”', rating: 3.90, reviewCount: 210400, price: 24 }),
+    B({ id: 'princ', title: 'Principles', author: 'Ray Dalio', genre: 'Business', year: 2017, color: '#1f2b4a', ink: 'cream', pages: 44, h: 108, status: 'reading', myRating: 3.5, design: 'stripe', blurb: 'Life and work. The founder of Bridgewater lays out the unconventional principles — radical truth, radical transparency, believability-weighted decisions — he refined over forty years.', quote: '“Pain plus reflection equals progress.”', rating: 4.09, reviewCount: 72100, price: 32 }),
+    B({ id: 'inno', title: 'The Innovator’s Dilemma', author: 'Clayton M. Christensen', genre: 'Business', year: 1997, color: '#ebe6da', ink: 'black', pages: 26, h: 98, status: 'finished', myRating: 4.25, blurb: 'When new technologies cause great firms to fail. Why doing everything right — listening to customers, investing in improvements — can still lose you the market.', quote: '“Disruptive technologies typically enable new markets to emerge.”', rating: 4.03, reviewCount: 45200, price: 28 }),
+    B({ id: 'rework', title: 'Rework', author: 'Jason Fried & DHH', genre: 'Business', year: 2010, color: '#f0ece2', ink: 'black', pages: 22, h: 92, status: 'finished', myRating: 4, design: 'band', blurb: 'Change the way you work forever. A short, punchy argument for doing less, planning less, and shipping more from the founders of Basecamp.', quote: '“Planning is guessing.”', rating: 3.95, reviewCount: 88200, price: 25 }),
+    B({ id: 'built', title: 'Built to Last', author: 'Jim Collins & Jerry Porras', genre: 'Business', year: 1994, color: '#4d1d22', ink: 'gold', pages: 34, h: 104, status: 'want', myRating: 0, blurb: 'Successful habits of visionary companies. What separates the enduring — clock builders, not time tellers — from the merely successful.', quote: '“Preserve the core, stimulate progress.”', rating: 4.05, reviewCount: 55100, price: 30 }),
+    B({ id: 'start', title: 'Start With Why', author: 'Simon Sinek', genre: 'Self-improvement', year: 2009, color: '#1c1c1c', ink: 'gold', pages: 28, h: 98, status: 'finished', myRating: 3.25, blurb: 'How great leaders inspire everyone to take action. The Golden Circle: people don’t buy what you do, they buy why you do it.', quote: '“People don’t buy what you do; they buy why you do it.”', rating: 4.09, reviewCount: 160000, price: 18 }),
+    // Fiction shelf
+    B({ id: 'piranesi', title: 'Piranesi', author: 'Susanna Clarke', genre: 'Fiction', year: 2020, color: '#1f3b3a', ink: 'gold', pages: 22, h: 94, status: 'finished', myRating: 4.75, blurb: 'Piranesi lives in the House. Its halls are infinite, its tides rise through marble staircases, and its statues are beyond counting. He is not alone — and someone is lying to him.', quote: '“The Beauty of the House is immeasurable; its Kindness infinite.”', rating: 4.24, reviewCount: 312000, price: 17 }),
+    B({ id: 'kindred', title: 'Kindred', author: 'Octavia E. Butler', genre: 'Fiction', year: 1979, color: '#7a1f1f', ink: 'cream', pages: 26, h: 96, status: 'finished', myRating: 5, blurb: 'Dana, a Black writer in 1976 Los Angeles, is pulled back through time to an antebellum Maryland plantation where her survival depends on a white ancestor who may be her undoing.', quote: '“I never realized how easily people could be trained to accept slavery.”', rating: 4.30, reviewCount: 210000, price: 17 }),
+    B({ id: 'remains', title: 'The Remains of the Day', author: 'Kazuo Ishiguro', genre: 'Fiction', year: 1989, color: '#e8dfc7', ink: 'black', pages: 24, h: 94, status: 'reread', myRating: 4.5, design: 'frame', blurb: 'Stevens, a butler at Darlington Hall, sets out on a motoring trip through the West Country and, mile by mile, confronts a life spent in service of the wrong man.', quote: '“What can we ever gain in forever looking back?”', rating: 4.14, reviewCount: 250000, price: 17 }),
+    B({ id: 'tomorrow', title: 'Tomorrow, and Tomorrow, and Tomorrow', author: 'Gabrielle Zevin', genre: 'Fiction', year: 2022, color: '#2f5aa8', ink: 'cream', pages: 32, h: 102, status: 'reading', myRating: 0, design: 'band', blurb: 'Sam and Sadie meet in a hospital games room as children and, over thirty years, build video games together — and a partnership more intimate than love.', quote: '“What is a game? It’s tomorrow, and tomorrow, and tomorrow. It’s the possibility of infinite rebirth.”', rating: 4.17, reviewCount: 640000, price: 28 }),
+    B({ id: 'dune', title: 'Dune', author: 'Frank Herbert', genre: 'Sci-fi / Fantasy', year: 1965, color: '#b8732b', ink: 'black', pages: 46, h: 104, status: 'dnf', myRating: 3, blurb: 'Paul Atreides, heir to a noble house, arrives on Arrakis — the desert planet that is the only source of the spice melange — as a trap closes around his family.', quote: '“Fear is the mind-killer.”', rating: 4.27, reviewCount: 1500000, price: 20 }),
+    B({ id: 'leftHand', title: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin', genre: 'Sci-fi / Fantasy', year: 1969, color: '#3b2a52', ink: 'gold', pages: 24, h: 96, status: 'finished', myRating: 4.25, blurb: 'An envoy from the Ekumen arrives on Gethen, a world of ambisexual people, and must cross a glacier with the one person who ever trusted him.', quote: '“The only thing that makes life possible is permanent, intolerable uncertainty.”', rating: 4.09, reviewCount: 190000, price: 18 }),
+    B({ id: 'gideon', title: 'Gideon the Ninth', author: 'Tamsyn Muir', genre: 'Sci-fi / Fantasy', year: 2019, color: '#111111', ink: 'cream', pages: 34, h: 104, status: 'want', myRating: 0, design: 'stripe', blurb: 'Lesbian necromancers explore a haunted gothic palace in space. Gideon wants out of the Ninth House; the Reverend Daughter has other plans.', quote: '“One flesh, one end.”', rating: 4.19, reviewCount: 180000, price: 20 }),
+    B({ id: 'circe', title: 'Circe', author: 'Madeline Miller', genre: 'Sci-fi / Fantasy', year: 2018, color: '#c99a3a', ink: 'black', pages: 30, h: 100, status: 'finished', myRating: 4.5, blurb: 'The witch of Aiaia tells her own story: a strange child of the sun god, exiled to an island, who turns from the gods toward mortals — and pays for it.', quote: '“But in a solitary life, there are rare moments when another soul dips near yours.”', rating: 4.26, reviewCount: 1100000, price: 18 }),
+    // History / non-fiction
+    B({ id: 'sapiens', title: 'Sapiens', author: 'Yuval Noah Harari', genre: 'History', year: 2011, color: '#e9e4d8', ink: 'black', pages: 38, h: 104, status: 'finished', myRating: 4, blurb: 'A brief history of humankind: how an insignificant ape came to rule the planet through the cognitive, agricultural, and scientific revolutions.', quote: '“You could never convince a monkey to give you a banana by promising him limitless bananas after death in monkey heaven.”', rating: 4.35, reviewCount: 1100000, price: 25 }),
+    B({ id: 'wager', title: 'The Wager', author: 'David Grann', genre: 'History', year: 2023, color: '#25384a', ink: 'cream', pages: 30, h: 100, status: 'reading', myRating: 0, blurb: 'A tale of shipwreck, mutiny, and murder. In 1742 a battered vessel washes up in Brazil with thirty emaciated men aboard — and a story that will be contradicted by the next boat.', quote: '“We are all storytellers, and our stories are our lives.”', rating: 4.12, reviewCount: 120000, price: 30 }),
+    B({ id: 'ssrust', title: 'Say Nothing', author: 'Patrick Radden Keefe', genre: 'History', year: 2018, color: '#1a1a1a', ink: 'cream', pages: 32, h: 102, status: 'finished', myRating: 4.75, blurb: 'A true story of murder and memory in Northern Ireland, from the abduction of Jean McConville to the secret archive that would unravel the Provisional IRA.', quote: '“Whatever you say, say nothing.”', rating: 4.51, reviewCount: 98000, price: 19 }),
+    B({ id: 'braiding', title: 'Braiding Sweetgrass', author: 'Robin Wall Kimmerer', genre: 'History', year: 2013, color: '#4c6b3f', ink: 'cream', pages: 30, h: 98, status: 'want', myRating: 0, blurb: 'Indigenous wisdom, scientific knowledge, and the teachings of plants. A botanist and member of the Citizen Potawatomi Nation on reciprocity with the living world.', quote: '“All flourishing is mutual.”', rating: 4.51, reviewCount: 190000, price: 20 }),
+    // more shelves
+    B({ id: 'gilead', title: 'Gilead', author: 'Marilynne Robinson', genre: 'Fiction', year: 2004, color: '#d9cba8', ink: 'black', pages: 24, h: 94, status: 'finished', myRating: 4.5, blurb: 'A dying preacher in Iowa writes a letter to his young son about his father, his grandfather, and the light on the prairie.', quote: '“There are a thousand thousand reasons to live this life, every one of them sufficient.”', rating: 3.89, reviewCount: 110000, price: 17 }),
+    B({ id: 'normal', title: 'Normal People', author: 'Sally Rooney', genre: 'Fiction', year: 2018, color: '#2a6b5c', ink: 'cream', pages: 26, h: 96, status: 'finished', myRating: 3.75, design: 'band', blurb: 'Connell and Marianne pretend not to know each other at school and can’t stay away from each other after it.', quote: '“Life offers up these moments of joy despite everything.”', rating: 3.83, reviewCount: 1300000, price: 17 }),
+    B({ id: 'pachinko', title: 'Pachinko', author: 'Min Jin Lee', genre: 'Fiction', year: 2017, color: '#9c2a2a', ink: 'gold', pages: 44, h: 104, status: 'reading', myRating: 0, blurb: 'Four generations of a Korean family in Japan, from a fishing village in 1910 to the pachinko parlours of Osaka.', quote: '“History has failed us, but no matter.”', rating: 4.34, reviewCount: 560000, price: 18 }),
+    B({ id: 'stoner', title: 'Stoner', author: 'John Williams', genre: 'Fiction', year: 1965, color: '#e6dcc4', ink: 'black', pages: 24, h: 92, status: 'finished', myRating: 5, design: 'frame', blurb: 'The quiet life of a Missouri farm boy who becomes an assistant professor of English, and the small, exact tragedies of it.', quote: '“You must remember what you are and what you have chosen to become.”', rating: 4.31, reviewCount: 120000, price: 16 }),
+    B({ id: 'hyperion', title: 'Hyperion', author: 'Dan Simmons', genre: 'Sci-fi / Fantasy', year: 1989, color: '#0f2340', ink: 'cream', pages: 40, h: 102, status: 'finished', myRating: 4.25, blurb: 'Seven pilgrims travel to the Time Tombs on Hyperion, each telling the tale that brought them to the Shrike.', quote: '“Nothing is ever what it seems.”', rating: 4.25, reviewCount: 250000, price: 19 }),
+    B({ id: 'hobbit', title: 'The Hobbit', author: 'J. R. R. Tolkien', genre: 'Sci-fi / Fantasy', year: 1937, color: '#3f6b3a', ink: 'gold', pages: 28, h: 96, status: 'reread', myRating: 4.5, blurb: 'In a hole in the ground there lived a hobbit — until thirteen dwarves and a wizard turned up for tea.', quote: '“Not all those who wander are lost.”', rating: 4.29, reviewCount: 3900000, price: 15 }),
+    B({ id: 'exhalation', title: 'Exhalation', author: 'Ted Chiang', genre: 'Sci-fi / Fantasy', year: 2019, color: '#efe9dd', ink: 'black', pages: 26, h: 98, status: 'finished', myRating: 4.75, design: 'stripe', blurb: 'Nine stories about time travel, free will, and the small machines that make us who we are.', quote: '“Nothing erases the past. There is repentance, there is atonement, and there is forgiveness.”', rating: 4.30, reviewCount: 95000, price: 17 }),
+    B({ id: 'murderbot', title: 'All Systems Red', author: 'Martha Wells', genre: 'Sci-fi / Fantasy', year: 2017, color: '#8a1c1c', ink: 'cream', pages: 16, h: 88, status: 'finished', myRating: 4, blurb: 'A security unit that has hacked its own governor module would rather watch serials than protect the humans it’s been assigned.', quote: '“I could have become a mass murderer after I hacked my governor module, but then I realized I could access the entertainment feed.”', rating: 4.14, reviewCount: 310000, price: 17 }),
+    B({ id: 'gonegirl', title: 'Gone Girl', author: 'Gillian Flynn', genre: 'Mystery', year: 2012, color: '#111111', ink: 'cream', pages: 38, h: 102, status: 'finished', myRating: 4, blurb: 'On their fifth anniversary Amy Dunne disappears, and Nick’s version of events begins to fall apart.', quote: '“There’s a difference between really loving someone and loving the idea of her.”', rating: 4.12, reviewCount: 3100000, price: 17 }),
+    B({ id: 'bigsleep', title: 'The Big Sleep', author: 'Raymond Chandler', genre: 'Mystery', year: 1939, color: '#c9a34a', ink: 'black', pages: 22, h: 92, status: 'finished', myRating: 4.25, design: 'band', blurb: 'Philip Marlowe is hired by a dying general to deal with a blackmailer, and the case keeps refusing to stay small.', quote: '“Dead men are heavier than broken hearts.”', rating: 4.03, reviewCount: 130000, price: 16 }),
+    B({ id: 'magpie', title: 'Magpie Murders', author: 'Anthony Horowitz', genre: 'Mystery', year: 2016, color: '#e9e3d4', ink: 'black', pages: 34, h: 100, status: 'want', myRating: 0, blurb: 'An editor reads the last manuscript of a bestselling crime writer and finds the final chapters — and the author — missing.', quote: '“There is nothing more dangerous than a book.”', rating: 3.95, reviewCount: 190000, price: 18 }),
+    B({ id: 'tana', title: 'In the Woods', author: 'Tana French', genre: 'Mystery', year: 2007, color: '#1f3a2c', ink: 'cream', pages: 36, h: 100, status: 'dnf', myRating: 2.75, blurb: 'A Dublin detective investigates a child’s murder in the same woods where his own friends vanished twenty years ago.', quote: '“What I warn you to remember is that I am a detective. Our relationship with truth is fundamental but cracked.”', rating: 3.79, reviewCount: 320000, price: 18 }),
+    B({ id: 'deepwork', title: 'Deep Work', author: 'Cal Newport', genre: 'Self-improvement', year: 2016, color: '#e8e2d2', ink: 'black', pages: 24, h: 96, status: 'finished', myRating: 3.5, blurb: 'Rules for focused success in a distracted world: schedule depth, embrace boredom, quit social media, drain the shallows.', quote: '“Clarity about what matters provides clarity about what does not.”', rating: 4.17, reviewCount: 160000, price: 28 }),
+    B({ id: 'essential', title: 'Essentialism', author: 'Greg McKeown', genre: 'Self-improvement', year: 2014, color: '#1f1f1f', ink: 'cream', pages: 24, h: 96, status: 'want', myRating: 0, blurb: 'The disciplined pursuit of less: if it isn’t a clear yes, it’s a clear no.', quote: '“If you don’t prioritize your life, someone else will.”', rating: 4.03, reviewCount: 110000, price: 28 }),
+    B({ id: 'meditations', title: 'Meditations', author: 'Marcus Aurelius', genre: 'History', year: 180, color: '#4a3a5c', ink: 'gold', pages: 20, h: 90, status: 'reread', myRating: 4.5, design: 'frame', blurb: 'The private notebook of a Roman emperor, written to himself in camp between campaigns.', quote: '“You have power over your mind — not outside events.”', rating: 4.26, reviewCount: 250000, price: 12 }),
+    B({ id: 'guns', title: 'Guns, Germs, and Steel', author: 'Jared Diamond', genre: 'History', year: 1997, color: '#a86b2b', ink: 'cream', pages: 40, h: 104, status: 'finished', myRating: 3.75, blurb: 'Why Eurasian civilisations conquered others: geography, crops, animals, and the germs that came with them.', quote: '“History followed different courses for different peoples because of differences among peoples’ environments.”', rating: 4.04, reviewCount: 420000, price: 20 }),
+    B({ id: 'splendid', title: 'The Splendid and the Vile', author: 'Erik Larson', genre: 'History', year: 2020, color: '#1c2b46', ink: 'gold', pages: 42, h: 104, status: 'finished', myRating: 4.25, blurb: 'Churchill’s first year as prime minister, told day by day through diaries, from the Blitz to the Battle of Britain.', quote: '“The only thing to fear is fear itself — and the Luftwaffe.”', rating: 4.31, reviewCount: 130000, price: 20 }),
+    B({ id: 'educated', title: 'Educated', author: 'Tara Westover', genre: 'Memoir', year: 2018, color: '#f0e7d6', ink: 'black', pages: 30, h: 100, status: 'finished', myRating: 4.5, design: 'stripe', blurb: 'A girl raised by survivalists in the Idaho mountains steps into a classroom for the first time at seventeen.', quote: '“You can love someone and still choose to say goodbye to them.”', rating: 4.46, reviewCount: 1600000, price: 18 }),
+    B({ id: 'wild', title: 'Wild', author: 'Cheryl Strayed', genre: 'Memoir', year: 2012, color: '#3d6b46', ink: 'cream', pages: 28, h: 98, status: 'finished', myRating: 4, blurb: 'Eleven hundred miles of the Pacific Crest Trail, alone, with a pack she could barely lift and nothing left to lose.', quote: '“I was amazed that what I needed to survive could be carried on my back.”', rating: 4.09, reviewCount: 700000, price: 17 }),
+    B({ id: 'yearmagic', title: 'The Year of Magical Thinking', author: 'Joan Didion', genre: 'Memoir', year: 2005, color: '#ece8de', ink: 'black', pages: 20, h: 94, status: 'want', myRating: 0, blurb: 'Didion on the year after her husband died at the dinner table — grief, memory, and the tricks the mind plays.', quote: '“Life changes fast. Life changes in the instant.”', rating: 4.06, reviewCount: 130000, price: 16 }),
+    B({ id: 'openbook', title: 'Open', author: 'Andre Agassi', genre: 'Memoir', year: 2009, color: '#111111', ink: 'gold', pages: 36, h: 102, status: 'finished', myRating: 4.75, blurb: 'The tennis champion who hated tennis, told with a candour that surprised everyone including him.', quote: '“I play tennis for a living even though I hate tennis.”', rating: 4.27, reviewCount: 120000, price: 18 }),
+  ];
+
+  // Bookstore: titles the person doesn't own. Covers face out here.
+  const STORE = [
+    B({ id: 's1', title: 'Demon Copperhead', author: 'Barbara Kingsolver', genre: 'Fiction', year: 2022, color: '#d2472d', ink: 'cream', pages: 40, h: 104, price: 32.50, rating: 4.47, reviewCount: 520000, design: 'band', blurb: 'A boy born to a teenage single mother in a single-wide trailer in Appalachia narrates his own story with a wit that never flinches.', quote: '“First, I got myself born.”' }),
+    B({ id: 's2', title: 'Project Hail Mary', author: 'Andy Weir', genre: 'Sci-fi / Fantasy', year: 2021, color: '#1c2a4a', ink: 'cream', pages: 36, h: 102, price: 30, rating: 4.51, reviewCount: 780000, blurb: 'Ryland Grace wakes up on a spaceship with no memory, two dead crewmates, and the fate of the earth in his hands.', quote: '“I penetrated the outer cell membrane with a nanosyringe.”' }),
+    B({ id: 's3', title: 'Lessons in Chemistry', author: 'Bonnie Garmus', genre: 'Fiction', year: 2022, color: '#f2c3c9', ink: 'black', pages: 30, h: 100, price: 29, rating: 4.29, reviewCount: 610000, design: 'frame', blurb: 'Chemist Elizabeth Zott becomes the reluctant star of a 1960s cooking show and teaches a nation of housewives to change the status quo.', quote: '“Courage is the root of change.”' }),
+    B({ id: 's4', title: 'The Creative Act', author: 'Rick Rubin', genre: 'Self-improvement', year: 2023, color: '#f5f1e6', ink: 'black', pages: 34, h: 100, price: 32, rating: 4.23, reviewCount: 88000, blurb: 'A way of being. The producer’s meditation on creativity as a practice available to everyone, not a gift held by a few.', quote: '“The goal is not to fit in. The goal is to be who you are.”' }),
+    B({ id: 's5', title: 'Klara and the Sun', author: 'Kazuo Ishiguro', genre: 'Fiction', year: 2021, color: '#e8a53b', ink: 'black', pages: 28, h: 100, price: 28, rating: 3.75, reviewCount: 340000, blurb: 'An Artificial Friend watches from the store window, learning about the humans who pass — and hoping to be chosen.', quote: '“The Sun always has ways to reach us.”' }),
+    B({ id: 's6', title: 'Fourth Wing', author: 'Rebecca Yarros', genre: 'Sci-fi / Fantasy', year: 2023, color: '#111111', ink: 'gold', pages: 44, h: 106, price: 30, rating: 4.59, reviewCount: 1300000, design: 'stripe', blurb: 'Violet Sorrengail was supposed to become a scribe. Instead she is ordered into the riders quadrant, where dragons don’t bond to fragile humans.', quote: '“A dragon without its rider is a tragedy. A rider without their dragon is dead.”' }),
+    B({ id: 's7', title: 'Tom Lake', author: 'Ann Patchett', genre: 'Fiction', year: 2023, color: '#c9dbc0', ink: 'black', pages: 28, h: 98, price: 30, rating: 4.10, reviewCount: 260000, blurb: 'In the spring of 2020, Lara’s three daughters return to the family orchard and ask her to tell the story of the famous actor she once loved.', quote: '“There is no explaining this simple truth about life: you will forget much of it.”' }),
+    B({ id: 's8', title: 'The Anxious Generation', author: 'Jonathan Haidt', genre: 'History', year: 2024, color: '#f0d24a', ink: 'black', pages: 34, h: 102, price: 30, rating: 4.29, reviewCount: 74000, blurb: 'How the great rewiring of childhood is causing an epidemic of mental illness — and what parents, schools, and tech companies can do.', quote: '“We have overprotected children in the real world and underprotected them online.”' }),
+    B({ id: 's9', title: 'James', author: 'Percival Everett', genre: 'Fiction', year: 2024, color: '#2b4a6a', ink: 'cream', pages: 28, h: 100, price: 28, rating: 4.42, reviewCount: 150000, blurb: 'Huckleberry Finn retold by Jim, who has been hiding a secret: he can read, write, and think in a language the white world never hears.', quote: '“With my pencil, I wrote myself into being.”' }),
+    B({ id: 's10', title: 'The Housemaid', author: 'Freida McFadden', genre: 'Mystery', year: 2022, color: '#111111', ink: 'cream', pages: 30, h: 98, price: 17.99, rating: 4.33, reviewCount: 1100000, blurb: 'Millie is thrilled to work for the Winchesters. Then she notices the lock on her attic door — and it locks from the outside.', quote: '“Every day I clean the Winchesters’ beautiful house top to bottom.”' }),
+    B({ id: 's11', title: 'The Thursday Murder Club', author: 'Richard Osman', genre: 'Mystery', year: 2020, color: '#3d8a7a', ink: 'cream', pages: 32, h: 100, price: 18, rating: 3.86, reviewCount: 590000, design: 'band', blurb: 'Four septuagenarians in a retirement village meet weekly to investigate cold cases. Then a real murder lands in their laps.', quote: '“In life you have to learn to count the good days.”' }),
+    B({ id: 's12', title: 'Slow Productivity', author: 'Cal Newport', genre: 'Self-improvement', year: 2024, color: '#e7e2d4', ink: 'black', pages: 26, h: 98, price: 30, rating: 3.92, reviewCount: 22000, blurb: 'The lost art of accomplishment without burnout: do fewer things, work at a natural pace, obsess over quality.', quote: '“Busyness is not a virtue.”' }),
+    B({ id: 's13', title: 'Babel', author: 'R. F. Kuang', genre: 'Sci-fi / Fantasy', year: 2022, color: '#1e1b2e', ink: 'gold', pages: 46, h: 108, price: 32, rating: 4.19, reviewCount: 420000, design: 'frame', blurb: 'Oxford, 1836. Robin Swift enters the Royal Institute of Translation, where silver bars engraved with lost meanings power the empire.', quote: '“Translation means doing violence upon the original.”' }),
+    B({ id: 's14', title: 'Killers of the Flower Moon', author: 'David Grann', genre: 'History', year: 2017, color: '#6b3320', ink: 'cream', pages: 32, h: 100, price: 18, rating: 4.13, reviewCount: 300000, blurb: 'The Osage murders and the birth of the FBI. In the 1920s the richest people per capita in the world were being killed one by one.', quote: '“The world’s richest people per capita were being murdered.”' }),
+    B({ id: 's15', title: 'The Bee Sting', author: 'Paul Murray', genre: 'Fiction', year: 2023, color: '#f4e2a0', ink: 'black', pages: 48, h: 106, price: 32, rating: 4.13, reviewCount: 90000, blurb: 'The Barnes family is in trouble: the car business is going under, Cass is drinking, and PJ is planning to run away. A tragicomedy about how the past catches up.', quote: '“If you were to write the story of your life, where would you begin?”' }),
+    B({ id: 's16', title: 'Hidden Potential', author: 'Adam Grant', genre: 'Self-improvement', year: 2023, color: '#2d6fb5', ink: 'cream', pages: 30, h: 100, price: 32, rating: 4.20, reviewCount: 41000, blurb: 'The science of achieving greater things. Character skills matter more than raw talent, and it’s never too late to build them.', quote: '“Growth is not about the genius you possess — it’s about the character you develop.”' }),
+    B({ id: 's17', title: 'North Woods', author: 'Daniel Mason', genre: 'Fiction', year: 2023, color: '#3f5f3c', ink: 'gold', pages: 30, h: 100, price: 28, rating: 4.20, reviewCount: 70000, blurb: 'A single house in the woods of western Massachusetts, and the lovers, painters, con men, and ghosts who pass through it over three centuries.', quote: '“The only way to understand the world as something other than a tale of loss is to see it as a tale of change.”' }),
+    B({ id: 's18', title: 'Everyone in My Family Has Killed Someone', author: 'Benjamin Stevenson', genre: 'Mystery', year: 2022, color: '#eae4d6', ink: 'black', pages: 30, h: 100, price: 18, rating: 3.79, reviewCount: 130000, design: 'stripe', blurb: 'Ernest Cunningham’s family reunion at a ski resort is interrupted by a body. He’s not the killer — but everyone else has been, once.', quote: '“Everyone in my family has killed someone. Some of us, the high achievers, have killed more than once.”' }),
+    B({ id: 's19', title: 'Outlive', author: 'Peter Attia', genre: 'Self-improvement', year: 2023, color: '#111111', ink: 'cream', pages: 40, h: 104, price: 32, rating: 4.36, reviewCount: 65000, blurb: 'The science and art of longevity. A manifesto for medicine 3.0: prevention over reaction, healthspan over lifespan.', quote: '“The goal is not to live longer at all costs, but to live better for longer.”' }),
+    B({ id: 's20', title: 'Trust', author: 'Hernan Diaz', genre: 'Fiction', year: 2022, color: '#b5b1a2', ink: 'black', pages: 30, h: 98, price: 28, rating: 3.76, reviewCount: 110000, blurb: 'Four competing accounts of a 1920s Wall Street fortune — a novel, a memoir, a diary, an autobiography — that each unravel the last.', quote: '“Money is at the core of it all.”' }),
+  ];
+
+  const GENRES = ['Fiction', 'Sci-fi / Fantasy', 'Mystery', 'Business', 'Self-improvement', 'History', 'Memoir'];
+
+  const STATUSES = [
+    { id: 'want', label: 'Want to read' },
+    { id: 'reading', label: 'Reading' },
+    { id: 'finished', label: 'Finished' },
+    { id: 'dnf', label: 'Did not finish' },
+    { id: 'reread', label: 'Reread' },
+  ];
+
+  /* Outbound review sources. Cards preview metadata; links go to each source's
+     own search for the title so nothing on this side pretends to be the review. */
+  const REVIEW_SOURCES = [
+    { kind: 'publication', name: 'The New York Times', domain: 'nytimes.com', url: t => 'https://www.nytimes.com/search?query=' + enc(t + ' book review'), meta: 'Books · review', headline: t => `Review: ‘${t}’ asks what we owe the people who made us` },
+    { kind: 'publication', name: 'The Guardian', domain: 'theguardian.com', url: t => 'https://www.theguardian.com/books/search?q=' + enc(t), meta: 'Books · 6 min read', headline: t => `${t} — a slow burn that earns its ending` },
+    { kind: 'reddit', name: 'r/books', domain: 'reddit.com', url: t => 'https://www.reddit.com/r/books/search/?q=' + enc(t), meta: '2.4k upvotes · 613 comments', headline: t => `Just finished ${t} and I need to talk about that last chapter` },
+    { kind: 'booktok', name: 'BookTok', domain: 'tiktok.com', url: t => 'https://www.tiktok.com/search?q=' + enc(t + ' booktok'), meta: '1.1M views · 48k likes', headline: t => `POV: you picked up ${t} ‘just to read a chapter’` },
+    { kind: 'youtube', name: 'YouTube', domain: 'youtube.com', url: t => 'https://www.youtube.com/results?search_query=' + enc(t + ' book review'), meta: '18:42 · 212k views', headline: t => `${t} — spoiler-free review & who it’s for` },
+  ];
+  function enc(s) { return encodeURIComponent(s); }
+
+  const LINKS = {
+    buy: b => 'https://bookshop.org/search?keywords=' + enc(b.title + ' ' + b.author),
+    audio: b => 'https://libro.fm/search?q=' + enc(b.title),
+    borrow: (b, lib) => 'https://libbyapp.com/search/' + (lib || 'nypl') + '/search/query-' + enc(b.title) + '/page-1',
+    sell: b => 'https://pangobooks.com/search?q=' + enc(b.title),
+  };
+
+  const LIBRARIES = [
+    { id: 'nypl', label: 'New York Public Library' },
+    { id: 'lapl', label: 'Los Angeles Public Library' },
+    { id: 'chipublib', label: 'Chicago Public Library' },
+    { id: 'sfpl', label: 'San Francisco Public Library' },
+    { id: 'bpl', label: 'Boston Public Library' },
+    { id: 'toronto', label: 'Toronto Public Library' },
+  ];
+
+  window.Catalog = { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES };
+})();
+
+/* App engine: library (spine-out bookcase), bookstore (cover-out display),
+   fullscreen shelf (desk scene), and the staged open / close / page-flip.
+   Style pages call Engine.mount(config). */
+(function () {
+  'use strict';
+  const { LIBRARY, STORE, GENRES, STATUSES, REVIEW_SOURCES, LINKS, LIBRARIES } = window.Catalog;
+  const T = window.Textures;
+  const $ = (s, r = document) => r.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.style.cssText = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v != null) el.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(k));
+    return el;
+  };
+  const ICONS = {
+    search: '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    user: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    bag: '<svg class="i" viewBox="0 0 24 24"><path d="M6 8h12l1 13H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+    expand: '<svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    sound: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+    arrow: '<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  };
+  const html = (tag, markup) => { const e = document.createElement(tag); e.innerHTML = markup; return e; };
+  const svg = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
+  const seed = id => { let x = 0; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return (x % 1000) / 1000; };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('bookapp:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('bookapp:' + k, JSON.stringify(v)); } catch { } },
+  };
+  const fmtCount = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
+  const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ms = x => reduced ? x * .25 : x;
+  const isMobile = () => matchMedia('(max-width: 720px)').matches;
+
+  // ---------- stars ----------
+  const STAR = 'M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.8L12 17.7 6 21l1.3-6.8-5-4.7 6.8-.8z';
+  function stars(value, big) {
+    const wrap = h('div', { class: 'stars' + (big ? ' lg' : ''), role: 'img', 'aria-label': value.toFixed(2) + ' out of 5' });
+    for (let i = 0; i < 5; i++) {
+      const f = Math.max(0, Math.min(1, value - i));
+      const s = svg(`<svg viewBox="0 0 24 24"><path class="s" d="${STAR}"/><path class="f" d="${STAR}" style="clip-path:inset(0 ${(1 - f) * 100}% 0 0)"/></svg>`);
+      wrap.append(s);
+    }
+    wrap.dataset.value = value;
+    return wrap;
+  }
+  function setStars(wrap, v) { [...wrap.children].forEach((s, i) => { const f = Math.max(0, Math.min(1, v - i)); s.querySelector('.f').style.clipPath = `inset(0 ${(1 - f) * 100}% 0 0)`; }); wrap.dataset.value = v; wrap.setAttribute('aria-label', v.toFixed(2) + ' out of 5'); }
+
+  // ---------- book element ----------
+  function bookEl(b, size, opts = {}) {
+    const el = h('div', { class: 'book', 'data-ink': b.ink, 'data-design': b.design, tabindex: opts.tabbable === false ? null : '0', role: 'button', 'aria-label': `${b.title} by ${b.author}` });
+    el.style.setProperty('--w', size.w + 'px');
+    el.style.setProperty('--h', size.h + 'px');
+    el.style.setProperty('--d', size.d + 'px');
+    el.style.setProperty('--cover', b.color);
+    const cover = h('div', { class: 'cover' },
+      h('div', { class: 'cover-out' }, h('div', { class: 'art' }, h('div', { class: 'p' }, opts.imprint || 'Hardcover'), h('div', { class: 't' }, b.title), h('div', { class: 'a' }, b.author), h('div', { class: 'q' }, String(b.year)))),
+      h('div', { class: 'cover-in' }, opts.pages ? leftPage(b) : null));
+    const pages = h('div', { class: 'pages' },
+      h('div', { class: 'pg-top' }), h('div', { class: 'pg-bottom' }), h('div', { class: 'pg-fore' }),
+      h('div', { class: 'under' }, opts.pages ? reviewsPage(b, 'right') : null),
+      h('div', { class: 'leaf' }, h('div', { class: 'leaf-front' }, opts.pages ? rightPage(b, opts) : null), h('div', { class: 'leaf-back' }, opts.pages ? reviewsPage(b, 'left', opts) : null)));
+    el.append(h('div', { class: 'back' }), h('div', { class: 'spine' }, h('div', { class: 'st' }, b.title), h('div', { class: 'sa' }, b.author.split(' ').slice(-1)[0]), h('div', { class: 'sm' })), pages, cover);
+    return el;
+  }
+
+  function fillPages(el, b, opts) {
+    el.querySelector('.cover-in').append(leftPage(b));
+    el.querySelector('.under').append(reviewsPage(b, 'right'));
+    el.querySelector('.leaf-front').append(rightPage(b, opts));
+    el.querySelector('.leaf-back').append(reviewsPage(b, 'left', opts));
+  }
+  // ---------- page contents ----------
+  function leftPage(b) {
+    // jacket flap: hook + blurb only (price lives on the backdrop)
+    return h('div', { class: 'flap pg-content' },
+      h('div', { class: 'flap-hook' }, b.quote.replace(/[“”"]/g, '')),
+      h('p', { class: 'flap-body' }, b.blurb),
+      h('p', { class: 'flap-body' }, `${b.author.split(' ').slice(-1)[0]}’s ${b.genre.toLowerCase()} ${b.year < 2000 ? 'classic' : 'hardcover'} arrives in a lamplit edition: cloth boards, ribbon marker, and a jacket that has already been read on the train once or twice.`),
+      h('div', { class: 'flap-foot' }, h('span', {}, `${b.genre} · ${b.year}`), h('span', {}, 'Jacket · Night Study')));
+  }
+  /* The right page is ONE component set with two arrangements chosen by the
+     book's shelf state: off-shelf (no status) and on-shelf (any status).
+     Only order, emphasis and pill collapse differ; a status change reflows the
+     page live with a FLIP pass in the leaf's own easing. */
+  const DONE = new Set(['finished', 'dnf', 'reread']);
+  const zoneHead = (label, extra) => h('div', { class: 'zh' }, h('span', { class: 'zh-l' }, label), h('i', { class: 'zh-rule' }), extra);
+  function rightPage(b, opts) {
+    const S = { st: store.get('status:' + b.id, b.status), my: store.get('rating:' + b.id, b.myRating || 0), lib: store.get('lib', 'nypl'), more: false };
+    const pg = h('div', { class: 'pg pg-content printed' });
+    const runHead = h('div', { class: 'run-head' }, b.title);
+    const zStatus = h('section', { class: 'zone z-status', 'aria-label': 'Reading status' });
+    const zRate = h('section', { class: 'zone z-rate', 'aria-label': 'Your rating' });
+    const zPocket = h('section', { class: 'zone z-pocket', 'aria-label': 'Where to get it' });
+    const foot = h('div', { class: 'pg-foot' },
+      h('button', { class: 'flip-link', onclick: () => opts.onFlip && opts.onFlip(true) }, 'Reviews', svg(ICONS.arrow)),
+      h('div', { class: 'folio' }, '1'));
+    const byId = id => STATUSES.find(s => s.id === id);
+    const pill = (s, on, extraCls) => h('button', { class: 'pill' + (on ? ' on' : '') + (extraCls ? ' ' + extraCls : ''), 'aria-pressed': String(!!on), onclick: () => setStatus(s.id) }, s.label);
+    // --- status zone: active pill + disclosure; the rest live behind it ---
+    function buildStatus() {
+      zStatus.innerHTML = '';
+      const onShelf = !!S.st;
+      const rest = STATUSES.filter(s => s.id !== (S.st || 'want'));
+      const more = h('button', { class: 'pill ghost disclose', 'aria-expanded': String(S.more), onclick: () => { S.more = !S.more; more.setAttribute('aria-expanded', String(S.more)); zStatus.classList.toggle('more-open', S.more); } }, onShelf ? 'change' : 'more', h('i', { class: 'chev' }));
+      const row = h('div', { class: 'status-row' }, onShelf ? pill(byId(S.st), true) : pill(byId('want'), false, 'add'), more);
+      const restGrid = h('div', { class: 'status-rest' }, rest.map(s => pill(s, false)));
+      const off = onShelf ? h('button', { class: 'quiet-link', onclick: () => setStatus(null) }, 'Take it off the shelf') : null;
+      zStatus.classList.toggle('more-open', S.more);
+      zStatus.append(zoneHead(onShelf ? 'On your shelf' : 'Put it on your shelf'), row, h('div', { class: 'status-more', role: 'group', 'aria-label': 'Other statuses' }, restGrid, off));
+    }
+    // --- rating zone: collapsed row until the book is finished (or already rated) ---
+    function buildRate() {
+      zRate.innerHTML = '';
+      const open = DONE.has(S.st) || S.my > 0;
+      zRate.classList.toggle('collapsed', !open);
+      const rv = h('span', { class: 'rv' }, S.my ? S.my.toFixed(2) : '—');
+      if (!open) { zRate.append(zoneHead('Rate it', h('span', { class: 'zh-hint' }, 'when you’ve finished'))); return; }
+      const sw = stars(S.my, true);
+      const valueAt = e => { const r = sw.getBoundingClientRect(); const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); return Math.max(.25, Math.ceil(x * 20) / 4); };
+      const commit = v => { S.my = v; store.set('rating:' + b.id, v); setStars(sw, v); rv.textContent = v ? v.toFixed(2) : '—'; };
+      sw.addEventListener('pointermove', e => { const v = valueAt(e); setStars(sw, v); rv.textContent = v.toFixed(2); });
+      sw.addEventListener('pointerleave', () => { setStars(sw, S.my); rv.textContent = S.my ? S.my.toFixed(2) : '—'; });
+      sw.addEventListener('click', e => commit(valueAt(e)));
+      sw.setAttribute('tabindex', '0'); sw.setAttribute('aria-label', 'Your rating, quarter-star steps');
+      sw.addEventListener('keydown', e => { let v = S.my; if (e.key === 'ArrowRight') v = Math.min(5, v + .25); else if (e.key === 'ArrowLeft') v = Math.max(0, v - .25); else return; e.preventDefault(); commit(v); });
+      zRate.append(zoneHead(S.st ? 'Your rating' : 'Rate it'), h('div', { class: 'rate' }, sw, rv, h('span', { class: 'rate-hint' }, 'quarter stars')));
+    }
+    // --- back pocket: four cards, one structure, ranked by status ---
+    function buildPocket() {
+      zPocket.innerHTML = '';
+      const done = DONE.has(S.st);
+      const libSel = h('select', { class: 'lib-sel', 'aria-label': 'Home library', onclick: e => e.preventDefault(), onchange: e => { S.lib = e.target.value; store.set('lib', S.lib); cards.borrow.href = LINKS.borrow(b, S.lib); } },
+        LIBRARIES.map(l => h('option', { value: l.id, selected: l.id === S.lib ? '' : null }, l.label)));
+      const card = (key, label, title, sub, href) => h('a', { class: 'pk', 'data-k': key, href, target: '_blank', rel: 'noopener' },
+        h('div', { class: 'pk-l' }, label), h('i', { class: 'pk-rule' }), h('div', { class: 'pk-t' }, title), h('div', { class: 'pk-d' }, sub));
+      const cards = {
+        borrow: card('borrow', 'Checkout card', 'Borrow it', h('span', { class: 'lib-pick' }, 'free at ', h('span', { class: 'lib-name' }, LIBRARIES.find(l => l.id === S.lib).label, h('i', { class: 'chev' }), libSel)), LINKS.borrow(b, S.lib)),
+        buy: done ? card('buy', 'Receipt', 'Gift a copy', `Bookshop.org · ${money(b.price)}`, LINKS.buy(b)) : card('buy', 'Receipt', 'Buy it local', 'Bookshop.org · indie stores', LINKS.buy(b)),
+        listen: card('listen', 'Cassette · Side A', 'Listen to it', 'audiobook on Libro.fm', LINKS.audio(b)),
+        pass: card('pass', 'Ex libris', 'Pass it on', 'sell or swap when done', LINKS.sell(b)),
+      };
+      const order = done ? ['pass', 'listen', 'borrow', 'buy'] : ['borrow', 'buy', 'listen', 'pass'];
+      order.forEach((k, i) => cards[k].classList.toggle('em', i < 2));
+      zPocket.append(zoneHead('In the back pocket'), h('div', { class: 'pocket' }, order.map(k => cards[k])));
+    }
+    const orderOf = () => S.st ? [runHead, zStatus, zRate, zPocket, foot] : [runHead, zPocket, zStatus, zRate, foot];
+    function layout() { pg.dataset.shelf = S.st ? 'on' : 'off'; orderOf().forEach(z => pg.append(z)); }
+    function setStatus(id) {
+      if (id === S.st) return;
+      const wasOn = !!S.st;
+      S.st = id; S.more = false;
+      store.set('status:' + b.id, id);
+      // FLIP: remember where everything sat, rebuild, then let it settle in the leaf's own easing
+      const tracked = [zStatus, zRate, zPocket, foot];
+      const pos = el => { let top = 0, left = 0; for (let e = el; e && e !== pg; e = e.offsetParent) { top += e.offsetTop; left += e.offsetLeft; } return { top, left }; };
+      const before = new Map(tracked.map(el => [el.dataset.k || el, pos(el)]));
+      buildStatus(); buildRate(); buildPocket(); layout();
+      const after = [zStatus, zRate, zPocket, foot];
+      const ease = 'cubic-bezier(.45, 0, .2, 1)', dur = ms(700);
+      const delta = el => { const b0 = before.get(el.dataset.k || el); if (!b0) return null; const a0 = pos(el); return { y: b0.top - a0.top, x: b0.left - a0.left }; };
+      after.forEach(el => {
+        const d = delta(el); if (!d || (!d.y && !d.x)) return;
+        el.animate([{ transform: `translate(${d.x}px, ${d.y}px)` }, { transform: 'none' }], { duration: dur, easing: ease });
+      });
+      // zones slide; their re-ranked contents settle in behind the motion rather than swapping mid-air
+      [zStatus, zRate, zPocket.querySelector('.pocket')].forEach(z => z.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: dur, easing: 'ease-out' }));
+      if (wasOn !== !!id) sound.page();
+      if (opts.onStatus) opts.onStatus(id);
+    }
+    buildStatus(); buildRate(); buildPocket(); layout();
+    return pg;
+  }
+  function reviewsPage(b, side, opts = {}) {
+    // deterministic 3–5 cards per title, split across the spread
+    const n = 3 + Math.floor(seed(b.id) * 3);
+    const order = [...REVIEW_SOURCES].sort((x, y) => seed(b.id + x.name) - seed(b.id + y.name)).slice(0, n);
+    const mine = side === 'left' ? order.slice(0, Math.ceil(n / 2)) : order.slice(Math.ceil(n / 2));
+    const cards = mine.map(s => h('a', { class: 'rcard', 'data-kind': s.kind, href: s.url(b.title), target: '_blank', rel: 'noopener' },
+      h('div', { class: 'ico' }, s.kind === 'reddit' ? 'r/' : s.kind === 'booktok' ? 'TT' : s.kind === 'youtube' ? '▶' : s.name.split(' ').map(w => w[0]).join('').slice(0, 3)),
+      h('div', {}, h('div', { class: 'rs' }, h('span', {}, s.name), h('span', {}, s.domain)), h('p', { class: 'rh' }, s.headline(b.title)), h('div', { class: 'rm' }, s.meta + ' · opens in ' + s.domain))));
+    return h('div', { class: 'pg pg-content printed' },
+      h('div', { class: 'run-head' }, h('span', {}, side === 'left' ? b.author : b.title), h('span', {}, side === 'left' ? '2' : '3')),
+      h('div', { class: 'eyebrow' }, side === 'left' ? 'What people are saying' : 'More coverage'),
+      h('div', { class: 'reviews' }, cards),
+      side === 'left' ? h('button', { class: 'flip-link', style: 'align-self:flex-start', onclick: () => opts.onFlip && opts.onFlip(false) }, '← Back') : h('div', { class: 'foot' }, 'External links · no ratings are collected here'));
+  }
+
+  // ---------- sizes ----------
+  const SIZE = {
+    library: b => ({ h: Math.round(b.h * 2.35), w: Math.round(b.h * 2.35 * .66), d: Math.round(b.pages * 1.25) }),
+    store: b => ({ h: Math.round(b.h * 2.5), w: Math.round(b.h * 2.5 * .66), d: Math.round(b.pages * 1.2) }),
+    scene: b => ({ h: Math.round(b.h * 2.9), w: Math.round(b.h * 2.9 * .66), d: Math.round(b.pages * 1.3) }),
+    stage: b => { const H = isMobile() ? 300 : 640; return { h: H, w: Math.round(H * .68), d: Math.round(b.pages * (isMobile() ? 1 : 1.6)) }; },
+  };
+
+  // ---------- app ----------
+  const App = { cfg: null, view: 'library', genre: 'All', q: '', shelfStyle: 'walnut', scene: null, stage: null };
+
+  function applyWood(styleId) {
+    const s = T.SHELF_STYLES[styleId] || T.SHELF_STYLES.walnut;
+    const url = T.wood(s.wood);
+    document.documentElement.style.setProperty('--wood', `url(${url})`);
+    const photo = App.cfg.assets && App.cfg.assets.wood && App.cfg.assets.wood[styleId];
+    if (photo) T.photoWood(photo).then(u => { if (u && App.shelfStyle === styleId) document.documentElement.style.setProperty('--wood', `url(${u})`); });
+    document.documentElement.style.setProperty('--wood-edge', s.edge);
+    document.querySelectorAll('.case').forEach(c => c.dataset.trim = s.trim);
+    App.shelfStyle = styleId; store.set('shelf', styleId);
+  }
+
+  function mount(cfg) {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', () => mount(cfg)); return; }
+    App.cfg = cfg;
+    App.shelfStyle = store.get('shelf', cfg.defaultShelf || 'walnut');
+    document.documentElement.style.setProperty('--cloth', `url(${T.cloth(3)})`);
+    document.documentElement.style.setProperty('--edge-v', `url(${T.pageEdge(true)})`);
+    document.documentElement.style.setProperty('--edge-h', `url(${T.pageEdge(false)})`);
+    document.body.dataset.view = 'library';
+    if (cfg.assets) {
+      document.body.append(h('div', { class: 'backdrop', id: 'backdrop' }, h('div', { class: 'bd-layer', id: 'bd-a' }), h('div', { class: 'bd-layer', id: 'bd-b' }), h('div', { class: 'lampglow' })));
+      if (cfg.assets.scene) document.documentElement.style.setProperty('--scene-photo', `url(${cfg.assets.scene})`);
+      for (const k of ['shelf', 'display', 'crown', 'endpaper', 'page']) if (cfg.assets[k]) document.documentElement.style.setProperty('--' + k + '-photo', `url(${cfg.assets[k]})`);
+      if (cfg.assets.shelf) document.body.classList.add('photo-shelves');
+      if (cfg.assets.page) document.body.classList.add('photo-pages');
+      document.body.classList.add('has-photos');
+    }
+    document.body.append(nav(), libraryView(), storeView(), sceneView(), stageEl(), h('canvas', { class: 'dust', id: 'dust', 'aria-hidden': 'true' }));
+    applyWood(App.shelfStyle);
+    setBackdrop('library');
+    App.fresh = true;
+    renderLibrary(); renderStore();
+    App.fresh = false;
+    document.body.classList.add('intro');
+    setTimeout(() => document.body.classList.remove('intro'), ms(2600));
+    dust(); parallax(); sound.init();
+    (window.requestIdleCallback || (f => setTimeout(f, 1200)))(() => { if (sound.on) sound.create(); });
+    addEventListener('pointerdown', () => { sound.create(); sound.ensure(); }, { once: true, passive: true });
+    if (cfg.assets) for (const k of ['endpaper', 'page']) if (cfg.assets[k]) { const im = new Image(); im.src = cfg.assets[k]; im.decode && im.decode().catch(() => {}); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { T.spineCache.clear(); renderLibrary(); });
+    addEventListener('resize', debounce(() => { renderLibrary(); renderStore(); if (App.scene) renderScene(App.scene); }, 200));
+    addEventListener('keydown', e => { if (e.key === 'Escape') { if (App.stage) closeBook(); else if (document.body.dataset.view === 'shelf') exitScene(); } });
+  }
+  function debounce(f, t) { let id; return () => { clearTimeout(id); id = setTimeout(f, t); }; }
+
+  // ---------- atmosphere ----------
+  function setBackdrop(view) {
+    const a = App.cfg.assets; if (!a) return;
+    const src = view === 'store' ? a.scene : a.wall; if (!src) return;
+    const A = $('#bd-a'), B = $('#bd-b');
+    const show = A.classList.contains('on') ? B : A, hide = show === A ? B : A;
+    show.style.backgroundImage = `url(${src})`; show.classList.add('on'); hide.classList.remove('on');
+  }
+  function dust() {
+    const c = $('#dust'); if (!c || reduced) { if (c) c.remove(); return; }
+    const x = c.getContext('2d'); let w, hgt, P = [];
+    const size = () => { w = c.width = innerWidth; hgt = c.height = innerHeight; P = Array.from({ length: Math.round(w / 22) }, () => ({ x: Math.random() * w, y: Math.random() * hgt, r: .6 + Math.random() * 1.6, vx: (Math.random() - .5) * .12, vy: -.04 - Math.random() * .1, a: .15 + Math.random() * .35, t: Math.random() * 6.28 })); };
+    size(); addEventListener('resize', size);
+    let last = 0;
+    const tick = now => {
+      if (document.hidden || document.body.dataset.view !== 'shelf') { c.style.display = 'none'; setTimeout(() => requestAnimationFrame(tick), 250); return; }
+      c.style.display = '';
+      const dt = Math.min(40, now - last) / 16; last = now;
+      x.clearRect(0, 0, w, hgt);
+      const warm = getComputedStyle(document.body).getPropertyValue('--dust-color').trim() || '255,220,160';
+      for (const p of P) {
+        p.t += .01 * dt; p.x += (p.vx + Math.sin(p.t) * .08) * dt; p.y += p.vy * dt;
+        if (p.y < -4) { p.y = hgt + 4; p.x = Math.random() * w; } if (p.x < -4) p.x = w + 4; if (p.x > w + 4) p.x = -4;
+        x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fillStyle = `rgba(${warm},${(p.a * (0.6 + 0.4 * Math.sin(p.t * 2))).toFixed(3)})`; x.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function parallax() {
+    if (reduced || matchMedia('(hover: none)').matches) return;
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    const apply = () => { cx += (tx - cx) * .08; cy += (ty - cy) * .08; document.documentElement.style.setProperty('--px', cx.toFixed(3)); document.documentElement.style.setProperty('--py', cy.toFixed(3)); if (Math.abs(tx - cx) > .001 || Math.abs(ty - cy) > .001) raf = requestAnimationFrame(apply); else raf = 0; };
+    addEventListener('pointermove', e => { if (document.body.dataset.view !== 'shelf') return; tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2; if (!raf) raf = requestAnimationFrame(apply); });
+  }
+  const sound = {
+    ctx: null, on: store.get('sound', true),
+    init() { const b = $('#sound-btn'); if (b) b.setAttribute('aria-pressed', String(this.on)); },
+    toggle() { this.on = !this.on; store.set('sound', this.on); if (this.on) this.create(); const b = $('#sound-btn'); if (b) b.setAttribute('aria-pressed', String(this.on)); if (this.on) this.bell(); },
+    // Creating an AudioContext is expensive (100ms+ on some machines); do it at idle after load, not inside a click.
+    create() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { } },
+    ensure() { if (!this.ctx) return null; if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; },
+    tone(f, t0, dur, gain, type) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + .05); },
+    bell() { if (!this.on || !this.ensure()) return; const t = this.ctx.currentTime; [[2093, .9, .09], [2637, 1.4, .05], [3520, 1.1, .03], [1568, 1.2, .04]].forEach(([f, d, g], i) => this.tone(f, t + i * .004, d, g)); [[2217, .8, .06], [2794, 1.2, .035]].forEach(([f, d, g]) => this.tone(f, t + .13, d, g)); },
+    thump() { if (!this.on || !this.ensure()) return; const t = this.ctx.currentTime; this.tone(90, t, .16, .18, 'triangle'); this.tone(160, t, .08, .06); },
+    page() { if (!this.on || !this.ensure()) return; const c = this.ctx, t = c.currentTime, n = c.createBufferSource(), buf = c.createBuffer(1, c.sampleRate * .25, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5); n.buffer = buf; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .6; const g = c.createGain(); g.gain.value = .12; n.connect(f).connect(g).connect(c.destination); n.start(t); },
+  };
+
+  function nav() {
+    const cfg = App.cfg;
+    const tabs = h('div', { class: 'tabs', role: 'tablist' },
+      h('button', { role: 'tab', 'aria-selected': 'true', onclick: () => setView('library') }, 'My library'),
+      h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => setView('store') }, 'Bookstore'));
+    const input = h('input', { type: 'search', placeholder: cfg.searchPlaceholder || 'Search titles, authors', 'aria-label': 'Search', oninput: e => { App.q = e.target.value.trim().toLowerCase(); if (App.q && document.body.dataset.view === 'library') setView('store'); renderStore(); renderLibrary(); } });
+    input.addEventListener('focus', () => { if (cfg.searchGoesToStore !== false && document.body.dataset.view === 'library' && App.q) setView('store'); });
+    return h('header', { class: 'nav' },
+      h('a', { class: 'brand', href: '#' }, cfg.name, h('small', {}, cfg.tag)),
+      tabs,
+      h('div', { class: 'nav-right' }, h('label', { class: 'search' }, svg(ICONS.search), input), h('button', { class: 'icon-btn', id: 'sound-btn', 'aria-label': 'Shop sounds', 'aria-pressed': 'true', title: 'Shop sounds', onclick: () => sound.toggle() }, svg(ICONS.sound)), h('button', { class: 'icon-btn', 'aria-label': 'Account' }, svg(ICONS.user)), h('button', { class: 'icon-btn', 'aria-label': 'Bag' }, svg(ICONS.bag))));
+  }
+  function setView(v) {
+    const was = document.body.dataset.view;
+    document.body.dataset.view = v;
+    if (v !== was) {
+      if (v === 'store') { renderStore(); if (was !== 'shelf') sound.bell(); } if (v === 'library') renderLibrary();
+      setBackdrop(v === 'shelf' ? 'store' : v);
+      const sec = $('#view-' + v); if (sec) { sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
+    }
+    document.querySelectorAll('.tabs [role=tab]').forEach((t, i) => t.setAttribute('aria-selected', String((i === 0 && v === 'library') || (i === 1 && v === 'store'))));
+    scrollTo({ top: 0 });
+  }
+
+  // ---------- LIBRARY ----------
+  function libraryView() {
+    const cfg = App.cfg;
+    return h('section', { id: 'view-library', class: 'view' },
+      h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, cfg.libraryEyebrow || 'Personal library'), html('h1', cfg.libraryTitle || 'Your shelves'), h('p', {}, cfg.libraryLede || 'Pull a book to open it. Choose a shelf style, or expand one shelf to browse it full-screen.')), h('div', { class: 'stat-row', id: 'lib-stats' })),
+      h('div', { class: 'library' }, h('div', { class: 'bookcase' }, h('div', { class: 'case', id: 'case' })), h('aside', { class: 'filters', id: 'lib-filters' })));
+  }
+  function renderLibrary() {
+    const caseEl = $('#case'); caseEl.innerHTML = '';
+    const order = g => GENRES.indexOf(g);
+    const books = LIBRARY.filter(b => (App.genre === 'All' || b.genre === App.genre) && (!App.q || (b.title + ' ' + b.author).toLowerCase().includes(App.q))).sort((a, b) => order(a.genre) - order(b.genre));
+    const inner = Math.max(300, (caseEl.clientWidth || Math.min(940, innerWidth - 400)) - 36 - 20);
+    const mobile = isMobile();
+    // pack spines onto shelves in genre order; a shelf is labelled with the genres it holds
+    const rows = []; let row = [], used = 0;
+    for (const b of books) { const sz = SIZE.library(b); if ((!mobile && used + sz.d + 1 > inner && row.length) || (mobile && row.length >= 8)) { rows.push(row); row = []; used = 0; } row.push(b); used += sz.d + 1; }
+    if (row.length) rows.push(row);
+    rows.forEach(r => { const gs = [...new Set(r.map(b => b.genre))]; caseEl.append(shelfRow(r, gs.length > 1 ? gs[0] + ' & more' : gs[0], gs.join(' · '), 'library')); });
+    if (!books.length) caseEl.append(h('div', { class: 'shelf' }, h('div', { class: 'shelf-back' }), h('div', { class: 'shelf-board' }), h('div', { class: 'shelf-lip' }), h('div', { class: 'shelf-empty' }, 'Nothing on this shelf yet.')));
+    frame(caseEl);
+    caseEl.dataset.trim = (T.SHELF_STYLES[App.shelfStyle] || {}).trim || 'plain';
+    renderFilters();
+    const st = $('#lib-stats'); st.innerHTML = '';
+    const count = s => LIBRARY.filter(b => store.get('status:' + b.id, b.status) === s).length;
+    st.append(h('span', {}, h('b', {}, String(LIBRARY.length)), ' books'), h('span', {}, h('b', {}, String(count('reading'))), ' reading'), h('span', {}, h('b', {}, String(count('want'))), ' to read'));
+  }
+  function fontsOf() { const cs = getComputedStyle(document.documentElement); return { display: cs.getPropertyValue('--font-display').trim() || 'serif', ui: cs.getPropertyValue('--font-ui').trim() || 'sans-serif' }; }
+  function spineEl(b, size) {
+    const el = h('div', { class: 'spine-img', tabindex: '0', role: 'button', 'aria-label': `${b.title} by ${b.author}` });
+    el.style.width = (size.d + 12) + 'px'; el.style.height = (size.h + 16) + 'px';
+    el.style.backgroundImage = `url(${T.bakeSpine(b, size.d, size.h, fontsOf())})`;
+    return el;
+  }
+  function shelfRow(list, genre, label, mode) {
+    const books = h('div', { class: 'shelf-books' });
+    const baked = mode === 'library' && !isMobile();
+    let i = 0;
+    for (const b of list) {
+      const size = SIZE[mode](b);
+      const slot = h('div', { class: 'slot' + (App.fresh ? ' fresh' : '') + (baked ? ' baked' : '') });
+      slot.style.setProperty('--i', String(i++));
+      slot.style.setProperty('--d', size.d + 'px'); slot.style.setProperty('--h', size.h + 'px'); slot.style.setProperty('--w', size.w + 'px');
+      const el = baked ? spineEl(b, size) : bookEl(b, size, { imprint: App.cfg.imprint });
+      const lean = (seed(b.id) - .5) * (mode === 'library' ? 3 : 4);
+      el.style.setProperty('--lean', lean.toFixed(2) + 'deg');
+      el.addEventListener('click', () => openBook(el, b, slot, books, mode));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBook(el, b, slot, books, mode); } });
+      slot.append(el); books.append(slot);
+    }
+    const lbl = h('div', { class: 'shelf-label' }, h('span', { class: 'tag' }, label));
+    lbl.append(h('button', { class: 'full', onclick: () => enterScene(label, list, mode === 'store' ? 'store' : 'library') }, svg(ICONS.expand), 'Full screen'));
+    return h('div', { class: 'shelf', 'data-genre': genre }, h('div', { class: 'shelf-back' }), h('div', { class: 'shelf-top' }), h('div', { class: 'shelf-side l' }), h('div', { class: 'shelf-side r' }), h('div', { class: 'shelf-board' }), books, h('div', { class: 'shelf-lip' }), lbl);
+  }
+  function renderFilters() {
+    const f = $('#lib-filters'); f.innerHTML = '';
+    const counts = g => LIBRARY.filter(b => g === 'All' || b.genre === g).length;
+    const list = h('div', { class: 'filter-list' }, ['All', ...GENRES.filter(g => counts(g))].map(g => h('button', { 'aria-pressed': String(App.genre === g), onclick: () => { App.genre = g; renderLibrary(); } }, g === 'All' ? 'All shelves' : g, h('span', {}, String(counts(g))))));
+    const sw = h('div', { class: 'swatches' }, Object.entries(T.SHELF_STYLES).map(([id, s]) => { const i = h('i'); i.style.backgroundImage = `url(${T.wood(Object.assign({}, s.wood, { size: 128 }))})`; return h('button', { class: 'swatch', 'aria-pressed': String(App.shelfStyle === id), onclick: () => { applyWood(id); renderFilters(); } }, i, s.label); }));
+    f.append(h('div', {}, h('h3', {}, 'Shelves'), list), h('div', {}, h('h3', {}, 'Bookcase'), sw));
+  }
+
+  // ---------- STORE ----------
+  function storeView() {
+    const cfg = App.cfg;
+    return h('section', { id: 'view-store', class: 'view' },
+      h('div', { class: 'page-head' }, h('div', {}, h('div', { class: 'eyebrow' }, cfg.storeEyebrow || 'Bookstore'), html('h1', cfg.storeTitle || 'New on the table'), h('p', {}, cfg.storeLede || 'Browse the front tables. Lift a book to read the flap and decide where to get it.'))),
+      h('div', { class: 'store' }, h('div', { class: 'chips', id: 'store-chips' }), h('div', { class: 'display' }, h('div', { class: 'case', id: 'display-case' }))));
+  }
+  function renderStore() {
+    const chips = $('#store-chips'); chips.innerHTML = '';
+    ['All', ...GENRES.filter(g => STORE.some(b => b.genre === g))].forEach(g => chips.append(h('button', { 'aria-pressed': String((App.storeGenre || 'All') === g), onclick: () => { App.storeGenre = g; renderStore(); } }, g)));
+    const caseEl = $('#display-case'); caseEl.innerHTML = '';
+    const q = App.q;
+    const books = STORE.filter(b => ((App.storeGenre || 'All') === 'All' || b.genre === App.storeGenre) && (!q || (b.title + ' ' + b.author + ' ' + b.genre).toLowerCase().includes(q)));
+    if (!books.length) { caseEl.append(h('div', { class: 'store-empty' }, `Nothing on the tables for “${App.q}”. Try an author or a genre.`)); return; }
+    const inner = Math.max(300, (caseEl.clientWidth || innerWidth - 100) - 60);
+    const per = isMobile() ? 6 : Math.max(2, Math.min(6, Math.floor(inner / 215)));
+    const labels = App.cfg.tableLabels || ['Staff picks', 'New this month', 'Bestsellers', 'Worth a second look', 'Back in stock'];
+    for (let i = 0; i < books.length; i += per) {
+      const chunk = books.slice(i, i + per);
+      const row = shelfRow(chunk, 'store', labels[(i / per) % labels.length], 'store');
+      if (App.cfg.staffNotes && i / per === 0) row.append(h('div', { class: 'staff-note' }, App.cfg.staffNotes));
+      caseEl.append(row);
+      const cards = h('div', { class: 'card-row' });
+      cards.style.gridTemplateColumns = `repeat(${chunk.length}, 1fr)`;
+      chunk.forEach(b => cards.append(h('div', { class: 'card' }, h('div', { class: 'ct' }, b.title), h('div', { class: 'ca' }, b.author), h('div', { class: 'cr' }, stars(b.rating), h('span', {}, `(${fmtCount(b.reviewCount)})`)), h('div', { class: 'cp' }, money(b.price)))));
+      caseEl.append(cards);
+    }
+    frame(caseEl);
+    caseEl.dataset.trim = (T.SHELF_STYLES[App.shelfStyle] || {}).trim || 'plain';
+  }
+  function frame(c) { c.append(h('div', { class: 'case-shadow' }), h('div', { class: 'frame l' }), h('div', { class: 'frame r' }), h('div', { class: 'frame top' }), h('div', { class: 'frame bottom' })); }
+
+  // ---------- FULLSCREEN SCENE ----------
+  function sceneView() {
+    return h('section', { id: 'view-shelf', class: 'view' },
+      h('div', { class: 'scene' }, h('div', { class: 'scene-bg' }), h('div', { class: 'desk' }), h('div', { class: 'desk-front' }),
+        h('div', { class: 'scene-head' }, h('h1', { id: 'scene-title' }), h('p', { id: 'scene-lede' }), h('div', { class: 'sub', id: 'scene-sub' })),
+        h('div', { class: 'row', id: 'scene-row' }),
+        h('div', { class: 'scene-hint' }, 'Hover a spine to turn it · click to open · Esc to leave')),
+      h('button', { class: 'scene-exit', onclick: exitScene }, 'Back to library'));
+  }
+  function enterScene(genre, list, mode = 'library') {
+    App.scene = { genre, list, mode, featured: list[Math.floor(list.length / 2)].id };
+    renderScene(App.scene);
+    setView('shelf');
+    if (mode === 'store') sound.bell();
+  }
+  function exitScene() { const back = App.scene && App.scene.mode === 'store' ? 'store' : 'library'; App.scene = null; setView(back); }
+  function renderScene(sc) {
+    const cfg = App.cfg;
+    $('#scene-title').innerHTML = cfg.sceneTitle ? cfg.sceneTitle(sc.genre) : `The <em>${sc.genre}</em> shelf`;
+    $('#scene-lede').textContent = sc.mode === 'store' ? `${sc.list.length} books on the table — lift one to read the flap.` : `${sc.list.length} books — pulled from the shelf, the lamp’s on.`;
+    const row = $('#scene-row'); row.innerHTML = ''; row.classList.toggle('covers', sc.mode === 'store');
+    $('#view-shelf .scene-hint').textContent = sc.mode === 'store' ? 'Click a cover to open · Esc to leave' : 'Hover a spine to turn it · click to open · Esc to leave';
+    const setSub = b => { $('#scene-sub').textContent = `${b.title} · ${b.author}`; };
+    for (const b of sc.list) {
+      const size = SIZE.scene(b);
+      const slot = h('div', { class: 'slot' + (b.id === sc.featured || sc.mode === 'store' ? ' featured' : '') });
+      slot.style.setProperty('--d', size.d + 'px'); slot.style.setProperty('--h', size.h + 'px'); slot.style.setProperty('--w', size.w + 'px');
+      const el = bookEl(b, size, { imprint: cfg.imprint });
+      el.style.setProperty('--lean', ((seed(b.id) - .5) * 5).toFixed(2) + 'deg');
+      const feature = () => { if (sc.mode === 'store') { setSub(b); return; } if (sc.featured === b.id) return; sc.featured = b.id; row.querySelectorAll('.slot').forEach(s => s.classList.remove('featured')); slot.classList.add('featured'); setSub(b); };
+      slot.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') feature(); });
+      el.addEventListener('click', () => { if (sc.mode !== 'store' && sc.featured !== b.id && matchMedia('(hover: none)').matches) { feature(); return; } openBook(el, b, slot, row, 'scene'); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); feature(); openBook(el, b, slot, row, 'scene'); } });
+      el.addEventListener('focus', feature);
+      slot.append(el); row.append(slot);
+      if (b.id === sc.featured) setSub(b);
+    }
+  }
+
+  // ---------- STAGE: open / close / flip ----------
+  function stageEl() {
+    return h('div', { class: 'stage', id: 'stage', hidden: '' }, h('div', { class: 'stage-scrim', onclick: closeBook }), h('div', { class: 'stage-book', id: 'stage-book' }), h('div', { class: 'stage-panel', id: 'stage-panel' }), h('div', { class: 'stage-esc' }, 'Press Esc to close'), h('div', { class: 'sheet', id: 'sheet' }));
+  }
+  function yawOf(slot, mode) {
+    if (mode === 'store') return 0;
+    if (mode === 'scene') return slot.classList.contains('featured') ? (slot.parentElement.classList.contains('covers') ? 0 : -6) : 90;
+    return isMobile() ? 0 : 90;
+  }
+  // the open spread (cover swung to -158°, pages, gap, ≥300px title block, margins) must fit the viewport width
+  const PANEL_GAP = 56;
+  function fitScale(size, vw, vh) {
+    if (isMobile()) return Math.min(1, vh * .34 / size.h);
+    const byH = vh * .72 / size.h;
+    const byW = (vw - PANEL_GAP - 300 - 40 - 28) / (size.w * 2.18);
+    return Math.min(1, byH, byW);
+  }
+  function openBook(originEl, b, slot, container, mode) {
+    if (App.stage) return;
+    const stage = $('#stage'), sb = $('#stage-book'), panel = $('#stage-panel'), sheet = $('#sheet');
+    const rect = originEl.getBoundingClientRect();
+    const size = SIZE.stage(b);
+    const yaw = yawOf(slot, mode);
+    const opts = { pages: false, tabbable: false, imprint: App.cfg.imprint, onFlip: v => { stage.classList.toggle('flipped', v); sound.page(); } };
+    const el = bookEl(b, size, opts);
+    sb.innerHTML = ''; sb.append(el);
+    // page contents are heavy; attach them after the lift has started so the click frame stays cheap
+    setTimeout(() => { if (App.stage && App.stage.el === el) fillPages(el, b, opts); }, ms(160));
+    // start exactly where the shelf copy is
+    const k = rect.height / size.h;
+    sb.style.transition = 'none';
+    sb.style.transform = `translate(${rect.left}px, ${rect.top}px) scale(${k}) rotateY(${yaw}deg)`;
+    stage.hidden = false;
+    App.stage = { el, b, slot, container, mode, originEl };
+    container.classList.add('ghosting'); slot.classList.add('is-origin'); document.body.classList.add('is-open');
+    // panel
+    panel.innerHTML = '';
+    const owned = LIBRARY.includes(b);
+    panel.append(
+      h('div', { class: 'eyebrow' }, h('span', {}, `Hardcover · ${b.author.split(' ').slice(-1)[0]}`), h('button', { class: 'close-x', onclick: closeBook }, 'Close ×')),
+      h('h2', {}, b.title), h('div', { class: 'by' }, 'by ' + b.author),
+      h('div', { class: 'meta' }, stars(b.rating), h('span', {}, `${b.rating.toFixed(2)} · ${fmtCount(b.reviewCount)} ratings`)),
+      h('div', { class: 'price' }, money(b.price)));
+    // mobile sheet
+    sheet.innerHTML = '';
+    if (isMobile()) {
+      const panes = [['About', leftPage(b)], ['Get it', rightPage(b, {})], ['Reviews', h('div', {}, reviewsPage(b, 'left', {}), reviewsPage(b, 'right'))]];
+      const bar = h('div', { class: 'tabbar', role: 'tablist' }), pn = h('div', { class: 'tabpanes' });
+      panes.forEach(([n, p], i) => { p.classList.add('pg-content'); p.querySelectorAll('.flip-link').forEach(x => x.remove()); const pane = h('div', { class: i ? '' : 'on' }, p); pn.append(pane); const tab = h('button', { role: 'tab', 'aria-selected': String(!i), onclick: () => { bar.querySelectorAll('[role=tab]').forEach(c => c.setAttribute('aria-selected', 'false')); [...pn.children].forEach(c => c.classList.remove('on')); tab.setAttribute('aria-selected', 'true'); pane.classList.add('on'); } }, n); bar.append(tab); });
+      bar.prepend(h('button', { class: 'close-x', style: 'margin-right:auto', onclick: closeBook }, '× Close'));
+      sheet.append(bar, pn);
+      let sx = 0; pn.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+      pn.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) < 50) return; const tabs = [...bar.querySelectorAll('[role=tab]')]; const cur = tabs.findIndex(c => c.getAttribute('aria-selected') === 'true'); const nx = Math.max(0, Math.min(tabs.length - 1, cur + (dx < 0 ? 1 : -1))); tabs[nx].click(); });
+    }
+    // phase 1 — lift to centre (closed)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const vw = innerWidth, vh = innerHeight;
+      const s = fitScale(size, vw, vh);
+      const cx = vw / 2 - size.w * s / 2, cy = isMobile() ? vh * .03 : vh / 2 - size.h * s / 2;
+      sb.style.transition = '';
+      stage.classList.add('lift');
+      stage.style.setProperty('--sx', (cx + size.w * s / 2) + 'px'); stage.style.setProperty('--sy', (cy + size.h * s / 2) + 'px');
+      sb.style.transform = `translate(${cx}px, ${cy}px) scale(${s}) rotateY(-4deg)`;
+      setTimeout(() => sound.thump(), 40);
+      // phase 2 — slide left and swing the cover
+      setTimeout(() => {
+        if (!App.stage) return;
+        if (!isMobile()) {
+          const left = Math.max(vw * .3, size.w * s * 1.18 + 28);
+          sb.style.transform = `translate(${left}px, ${cy}px) scale(${s}) rotateY(-4deg)`;
+          stage.style.setProperty('--sx', (left + size.w * s * .3) + 'px');
+          const pl = left + size.w * s + PANEL_GAP;
+          stage.style.setProperty('--panel-left', pl + 'px');
+          stage.style.setProperty('--panel-w', Math.min(380, vw - pl - 40) + 'px');
+        }
+        stage.classList.add('open');
+        setTimeout(() => sound.page(), ms(120));
+      }, ms(520));
+    }));
+  }
+  function closeBook() {
+    const st = App.stage; if (!st) return;
+    const stage = $('#stage'), sb = $('#stage-book');
+    stage.classList.remove('open', 'flipped');
+    sound.page();
+    const size = SIZE.stage(st.b);
+    const vw = innerWidth, vh = innerHeight;
+    const s = fitScale(size, vw, vh);
+    const cx = vw / 2 - size.w * s / 2, cy = isMobile() ? vh * .03 : vh / 2 - size.h * s / 2;
+    // cover shuts while the book drifts back to centre
+    setTimeout(() => { sb.style.transform = `translate(${cx}px, ${cy}px) scale(${s}) rotateY(-4deg)`; }, ms(120));
+    setTimeout(() => {
+      const rect = st.originEl.getBoundingClientRect();
+      const k = rect.height / size.h;
+      stage.classList.remove('lift');
+      st.container.classList.remove('ghosting'); document.body.classList.remove('is-open');
+      sb.style.transform = `translate(${rect.left}px, ${rect.top}px) scale(${k}) rotateY(${yawOf(st.slot, st.mode)}deg)`;
+    }, ms(620));
+    setTimeout(() => {
+      st.slot.classList.remove('is-origin');
+      stage.hidden = true; sb.innerHTML = '';
+      App.stage = null;
+      st.originEl.focus({ preventScroll: true });
+    }, ms(1200));
+  }
+
+  window.Engine = { mount, setView, applyWood, openBook, closeBook };
+})();
+
+</script>
+<script>
+  Engine.mount({
+    name: 'Ljus', tag: 'reading room', imprint: 'Ljus · Clothbound', defaultShelf: 'oak',
+    libraryEyebrow: 'Home', libraryTitle: 'Your books, in daylight', libraryLede: 'Spines out, sorted by shelf. Hover to pull one forward; open a shelf full-screen to see it on the desk.',
+    storeEyebrow: 'Shop', storeTitle: 'On the tables this week', storeLede: 'Covers out, with the price on the card — the way a good shop lays out its front room.',
+    tableLabels: ['This week', 'Slow reads', 'Small presses', 'Translated', 'Paperback originals'],
+    searchPlaceholder: 'Search the shop',
+    sceneTitle: g => `${g}, <em>in daylight</em>`,
+  });
+</script>
